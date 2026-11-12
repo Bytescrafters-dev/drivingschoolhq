@@ -96,7 +96,7 @@ type TenantMe = {
     mustChangePassword: boolean;
     branchAccess: "ALL" | "SELECTED";
     defaultBranchId: string | null;
-    permissions: TenantPermission[]; // 'BRANCHES_MANAGE' | 'STAFF_MANAGE' | 'INSTRUCTORS_VIEW' | 'INSTRUCTORS_MANAGE' so far
+    permissions: TenantPermission[]; // 'BRANCHES_MANAGE' | 'STAFF_MANAGE' | 'INSTRUCTORS_VIEW' | 'INSTRUCTORS_MANAGE' | 'VEHICLES_VIEW' | 'VEHICLES_OPERATE' | 'VEHICLES_MANAGE' so far
   };
   tenant: {
     id: string;

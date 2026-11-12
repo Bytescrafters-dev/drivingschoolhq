@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { AlertCircleIcon, Loader2Icon } from "lucide-react";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -12,11 +13,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import { useCloseBranch } from "@/hooks/branches/useBranchMutations";
 import {
+  getApiErrorCode,
   getApiErrorMessage,
   isGloballyHandledError,
 } from "@/lib/api/error-messages";
+import { VEHICLES } from "@/shared/constants/pageUrls";
 import type { BranchListItem, CloseBranchResponse } from "@/types/branch";
 
 type Props = {
@@ -31,6 +35,17 @@ const CloseBranchContent = ({
   onClosed,
 }: Props & { branch: BranchListItem }) => {
   const close = useCloseBranch();
+  const router = useRouter();
+  const { branches: workable, setActiveBranch } = useActiveBranch();
+  const hasVehicles = getApiErrorCode(close.error) === "BRANCH_HAS_VEHICLES";
+  // The Vehicles page shows the active branch, so switch to this one first.
+  const canOpenVehicles = workable.some((b) => b.id === branch.id);
+
+  const openVehicles = () => {
+    setActiveBranch(branch.id);
+    onOpenChange(false);
+    router.push(VEHICLES);
+  };
 
   const onConfirm = () =>
     close.mutate(branch.id, {
@@ -66,7 +81,24 @@ const CloseBranchContent = ({
       {error && (
         <Alert variant="destructive" role="alert">
           <AlertCircleIcon />
-          <AlertTitle>{error}</AlertTitle>
+          <AlertTitle>
+            {hasVehicles ? "This branch still has vehicles" : error}
+          </AlertTitle>
+          {hasVehicles && (
+            <AlertDescription>
+              <p>Transfer or retire this branch&apos;s vehicles first.</p>
+              {canOpenVehicles && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-1"
+                  onClick={openVehicles}
+                >
+                  View its vehicles
+                </Button>
+              )}
+            </AlertDescription>
+          )}
         </Alert>
       )}
       <AlertDialogFooter>

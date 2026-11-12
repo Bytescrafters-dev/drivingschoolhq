@@ -12,6 +12,7 @@ import {
   SETTINGS_STAFF,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
+  VEHICLES,
 } from "@/shared/constants/pageUrls";
 
 const resolvePageHeader = (pathname: string) => {
@@ -22,6 +23,8 @@ const resolvePageHeader = (pathname: string) => {
   if (pathname === MY_INSTRUCTOR_PROFILE) return "My instructor profile";
   if (pathname === INSTRUCTORS) return "Instructors";
   if (pathname.startsWith(`${INSTRUCTORS}/`)) return "Instructor";
+  if (pathname === VEHICLES) return "Vehicles";
+  if (pathname.startsWith(`${VEHICLES}/`)) return "Vehicle";
   switch (pathname) {
     case DASHBOARD:
       return "Dashboard";

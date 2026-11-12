@@ -68,6 +68,8 @@ const useProfileMutation = <TVariables, TResult extends BranchProfile>(
       return Promise.all([
         invalidateBranchSummaries(queryClient),
         queryClient.invalidateQueries({ queryKey: queryKeys.instructors.all }),
+        // VEHICLE_CLASS_NOT_OFFERED flags may change.
+        queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.all }),
       ]);
     },
     onError: (error) => {

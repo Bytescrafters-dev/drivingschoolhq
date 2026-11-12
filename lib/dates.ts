@@ -50,6 +50,10 @@ export const todayInColombo = (): string =>
     day: "2-digit",
   }).format(new Date());
 
+/** Local Date → value for <input type="datetime-local"> ("yyyy-MM-ddTHH:mm"). */
+export const toDateTimeLocal = (date: Date): string =>
+  format(date, "yyyy-MM-dd'T'HH:mm");
+
 /** ISO date-time → local "dd MMM yyyy, HH:mm". */
 export const formatDateTime = (iso: string | null | undefined) =>
   iso ? format(new Date(iso), "dd MMM yyyy, HH:mm") : "—";

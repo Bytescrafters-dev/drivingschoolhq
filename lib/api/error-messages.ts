@@ -44,6 +44,23 @@ const MESSAGES: Record<string, string> = {
   INSTRUCTOR_PROFILE_EXISTS: "This person already has an instructor profile.",
   INSTRUCTOR_PROFILE_MISSING: "This person has no instructor profile yet.",
   STAFF_DISABLED: "Enable this staff member first.",
+  INVALID_REGISTRATION_NUMBER:
+    "Enter it without the province, e.g. CAA-3250.",
+  VEHICLE_REGISTRATION_TAKEN: "This registration number is already registered.",
+  INVALID_DATE: "Enter a valid date.",
+  ODOMETER_IN_FUTURE: "The reading can't be in the future.",
+  ODOMETER_OUT_OF_ORDER: "The reading can't be dated before the latest one.",
+  ODOMETER_DECREASE:
+    "The reading is lower than the current odometer. Use Correct reading if it was wrong.",
+  VEHICLE_NOT_FOUND: "Vehicle not found.",
+  BRANCH_PROFILE_INCOMPLETE:
+    "Add this branch's licence in the branch profile first.",
+  VEHICLE_CLASS_NOT_OFFERED: "This branch doesn't offer that vehicle class.",
+  VEHICLE_RETIRED: "This vehicle is retired. Reactivate it first.",
+  VEHICLE_ALREADY_RETIRED: "This vehicle is already retired.",
+  VEHICLE_NOT_RETIRED: "This vehicle is already active.",
+  VEHICLE_ALREADY_IN_BRANCH: "The vehicle is already registered to that branch.",
+  BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",
 };

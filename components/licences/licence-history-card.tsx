@@ -104,7 +104,12 @@ export const LicenceHistoryCard = ({
                           {formatCalendarDate(licence.expiresOn)}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {formatDateTime(licence.createdAt)}
+                          <div>{formatDateTime(licence.createdAt)}</div>
+                          {licence.recordedBy && (
+                            <div className="text-muted-foreground text-xs">
+                              by {licence.recordedBy.fullName}
+                            </div>
+                          )}
                         </TableCell>
                       </TableRow>
                     );

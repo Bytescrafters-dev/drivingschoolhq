@@ -1,0 +1,113 @@
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useActiveBranch } from "@/components/branches/active-branch-provider";
+import type { ApiError } from "@/lib/api/client";
+import { getApiErrorCode } from "@/lib/api/error-messages";
+import {
+  correctOdometer,
+  reactivateVehicle,
+  recordOdometer,
+  registerVehicle,
+  retireVehicle,
+  setVehicleStatus,
+  transferVehicle,
+  updateVehicle,
+} from "@/lib/api/vehicles";
+import { queryKeys } from "@/shared/constants/query-keys";
+import type {
+  CorrectOdometerInput,
+  CreateVehicleInput,
+  RecordOdometerInput,
+  SettableVehicleStatus,
+  UpdateVehicleInput,
+  Vehicle,
+} from "@/types/vehicle";
+
+// The cached vehicle is out of date.
+const STALE_VEHICLE_CODES = new Set([
+  "VEHICLE_NOT_FOUND",
+  "VEHICLE_RETIRED",
+  "VEHICLE_ALREADY_RETIRED",
+  "VEHICLE_NOT_RETIRED",
+  "VEHICLE_ALREADY_IN_BRANCH",
+  "BRANCH_CLOSED",
+]);
+
+// Our view of the branches (status, licence, offered classes) is out of date.
+const STALE_BRANCH_CODES = new Set([
+  "BRANCH_NOT_FOUND",
+  "BRANCH_PROFILE_INCOMPLETE",
+  "VEHICLE_CLASS_NOT_OFFERED",
+]);
+
+/**
+ * Sets the vehicle from the response, then refetches the rest of `vehicles`:
+ * lists in every branch (a transfer changes two) and the odometer history.
+ * Returned so `mutateAsync` resolves after the refetch.
+ */
+const applyVehicle = (queryClient: QueryClient, vehicle: Vehicle) => {
+  queryClient.setQueryData(queryKeys.vehicles.detail(vehicle.id), vehicle);
+  const detailKey = JSON.stringify(queryKeys.vehicles.detail(vehicle.id));
+  return queryClient.invalidateQueries({
+    queryKey: queryKeys.vehicles.all,
+    predicate: (query) => JSON.stringify(query.queryKey) !== detailKey,
+  });
+};
+
+const refetchIfStale = (queryClient: QueryClient, error: ApiError) => {
+  const code = getApiErrorCode(error);
+  if (!code) return;
+  if (STALE_VEHICLE_CODES.has(code)) {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.all });
+  }
+  if (STALE_BRANCH_CODES.has(code) || code === "BRANCH_CLOSED") {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.branches.all });
+  }
+};
+
+const useVehicleMutation = <TVariables>(
+  mutationFn: (variables: TVariables) => Promise<Vehicle>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<Vehicle, ApiError, TVariables>({
+    mutationFn,
+    onSuccess: (vehicle) => applyVehicle(queryClient, vehicle),
+    onError: (error) => refetchIfStale(queryClient, error),
+  });
+};
+
+/** Registers to the tab's active branch. */
+export const useRegisterVehicle = () => {
+  const { branchId } = useActiveBranch();
+  return useVehicleMutation((input: CreateVehicleInput) =>
+    registerVehicle(branchId as string, input),
+  );
+};
+
+export const useUpdateVehicle = (id: string) =>
+  useVehicleMutation((patch: UpdateVehicleInput) => updateVehicle(id, patch));
+
+export const useTransferVehicle = (id: string) =>
+  useVehicleMutation((branchId: string) => transferVehicle(id, branchId));
+
+export const useRecordOdometer = (id: string) =>
+  useVehicleMutation((input: RecordOdometerInput) => recordOdometer(id, input));
+
+export const useCorrectOdometer = (id: string) =>
+  useVehicleMutation((input: CorrectOdometerInput) =>
+    correctOdometer(id, input),
+  );
+
+// Used from lists too, so the id is a variable.
+export const useSetVehicleStatus = () =>
+  useVehicleMutation(
+    ({ id, status }: { id: string; status: SettableVehicleStatus }) =>
+      setVehicleStatus(id, status),
+  );
+
+export const useRetireVehicle = () => useVehicleMutation(retireVehicle);
+
+export const useReactivateVehicle = () => useVehicleMutation(reactivateVehicle);

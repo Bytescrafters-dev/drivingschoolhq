@@ -1,7 +1,11 @@
 "use client";
 
 import React from "react";
-import { IconDashboard, IconSteeringWheel } from "@tabler/icons-react";
+import {
+  IconCar,
+  IconDashboard,
+  IconSteeringWheel,
+} from "@tabler/icons-react";
 
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
@@ -22,11 +26,18 @@ import {
   DASHBOARD,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
+  VEHICLES,
 } from "@/shared/constants/pageUrls";
 
 // Central dashboard navigation. Add Administration / Customers sections here
 // as those features are implemented. Permission-gated items are UX only.
-const buildNav = (canViewInstructors: boolean) => [
+const buildNav = ({
+  canViewInstructors,
+  canViewVehicles,
+}: {
+  canViewInstructors: boolean;
+  canViewVehicles: boolean;
+}) => [
   {
     title: "Dashboard",
     url: DASHBOARD,
@@ -47,12 +58,27 @@ const buildNav = (canViewInstructors: boolean) => [
         : []),
     ],
   },
+  // Later: Maintenance, Loans and Rentals join Fleet here.
+  ...(canViewVehicles
+    ? [
+        {
+          title: "Vehicles",
+          url: VEHICLES,
+          icon: IconCar,
+          collapsible: true,
+          items: [{ title: "Fleet", url: VEHICLES }],
+        },
+      ]
+    : []),
 ];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: me } = useMe();
   const { hasPermission } = usePermissions();
-  const navMain = buildNav(hasPermission(TenantPermission.INSTRUCTORS_VIEW));
+  const navMain = buildNav({
+    canViewInstructors: hasPermission(TenantPermission.INSTRUCTORS_VIEW),
+    canViewVehicles: hasPermission(TenantPermission.VEHICLES_VIEW),
+  });
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>

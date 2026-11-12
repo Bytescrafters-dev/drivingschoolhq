@@ -1,0 +1,117 @@
+import { AlertTriangleIcon, CircleAlertIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { AMBER_BADGE, daysLeftLabel } from "@/components/licences/expiry";
+import { formatCalendarDate } from "@/lib/dates";
+import { VEHICLE_STATUS_LABELS } from "@/shared/constants/vehicles";
+import type { Vehicle, VehicleStatus } from "@/types/vehicle";
+
+export const VehicleStatusBadge = ({ status }: { status: VehicleStatus }) => {
+  const label = VEHICLE_STATUS_LABELS[status];
+  switch (status) {
+    case "ACTIVE":
+      return (
+        <Badge className="border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200">
+          {label}
+        </Badge>
+      );
+    case "MAINTENANCE":
+      return <Badge className={AMBER_BADGE}>{label}</Badge>;
+    case "UNAVAILABLE":
+      return <Badge variant="secondary">{label}</Badge>;
+    default:
+      return (
+        <Badge variant="outline" className="text-muted-foreground">
+          {label}
+        </Badge>
+      );
+  }
+};
+
+export const ClassNotOfferedBadge = () => (
+  <Badge variant="destructive">Class not offered</Badge>
+);
+
+export const isClassNotOffered = (vehicle: Vehicle) =>
+  vehicle.readiness.blockers.some(
+    (b) => b.code === "VEHICLE_CLASS_NOT_OFFERED",
+  );
+
+export type ComplianceKind = "revenueLicence" | "insurance";
+
+type ComplianceState =
+  | { kind: "missing" }
+  | { kind: "expired"; date: string }
+  | { kind: "expiring"; date: string; daysLeft: number }
+  | { kind: "ok"; date: string | null };
+
+/** Warning state of the revenue licence or insurance, from `readiness`. */
+export const complianceState = (
+  vehicle: Vehicle,
+  which: ComplianceKind,
+): ComplianceState => {
+  const prefix = which === "revenueLicence" ? "REVENUE_LICENCE" : "INSURANCE";
+  for (const w of vehicle.readiness.warnings) {
+    if (w.code === `${prefix}_NOT_RECORDED`) return { kind: "missing" };
+    if (
+      (w.code === "REVENUE_LICENCE_EXPIRED" || w.code === "INSURANCE_EXPIRED") &&
+      w.code.startsWith(prefix)
+    ) {
+      return { kind: "expired", date: w.expiredOn };
+    }
+    if (
+      (w.code === "REVENUE_LICENCE_EXPIRING" ||
+        w.code === "INSURANCE_EXPIRING") &&
+      w.code.startsWith(prefix)
+    ) {
+      return { kind: "expiring", date: w.expiresOn, daysLeft: w.daysLeft };
+    }
+  }
+  return { kind: "ok", date: vehicle[which].expiresOn };
+};
+
+/** Expiry date with a warning chip; never blocks anything. */
+export const ComplianceChip = ({
+  vehicle,
+  which,
+}: {
+  vehicle: Vehicle;
+  which: ComplianceKind;
+}) => {
+  const state = complianceState(vehicle, which);
+  switch (state.kind) {
+    case "missing":
+      return <Badge className={AMBER_BADGE}>Not recorded</Badge>;
+    case "expired":
+      return (
+        <span className="flex flex-col items-start gap-1">
+          <span className="whitespace-nowrap">
+            {formatCalendarDate(state.date)}
+          </span>
+          <Badge variant="destructive">
+            <CircleAlertIcon aria-hidden />
+            Expired
+          </Badge>
+        </span>
+      );
+    case "expiring":
+      return (
+        <span className="flex flex-col items-start gap-1">
+          <span className="whitespace-nowrap">
+            {formatCalendarDate(state.date)}
+          </span>
+          <Badge className={AMBER_BADGE}>
+            <AlertTriangleIcon aria-hidden />
+            Expires {daysLeftLabel(state.daysLeft)}
+          </Badge>
+        </span>
+      );
+    default:
+      return state.date ? (
+        <span className="whitespace-nowrap">
+          {formatCalendarDate(state.date)}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      );
+  }
+};

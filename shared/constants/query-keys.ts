@@ -1,5 +1,6 @@
 import type { InstructorProfileState } from "@/types/instructor";
 import type { StaffListFilters } from "@/types/staff";
+import type { VehicleListFilters } from "@/types/vehicle";
 
 export const queryKeys = {
   me: ["tenant", "me"] as const,
@@ -29,5 +30,14 @@ export const queryKeys = {
       ["instructors", "candidates", branchId] as const,
     detail: (userId: string) => ["instructors", "detail", userId] as const,
     mine: ["instructors", "me"] as const,
+  },
+  vehicles: {
+    all: ["vehicles"] as const,
+    /** Branch-scoped: vehicles whose home branch is `branchId`. */
+    list: (branchId: string, filters: VehicleListFilters) =>
+      ["vehicles", "list", branchId, filters] as const,
+    detail: (id: string) => ["vehicles", "detail", id] as const,
+    odometer: (id: string, page: number, pageSize: number) =>
+      ["vehicles", "odometer", id, page, pageSize] as const,
   },
 };

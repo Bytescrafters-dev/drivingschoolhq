@@ -10,6 +10,8 @@ export type Licence = {
   /** Calendar date 'YYYY-MM-DD', the last valid day. */
   expiresOn: string;
   recordedByTenantUserId: string;
+  /** Who recorded it; null if unknown. */
+  recordedBy: { id: string; fullName: string } | null;
   /** ISO instant: when it was recorded. */
   createdAt: string;
   /** ISO instant: last correction. */

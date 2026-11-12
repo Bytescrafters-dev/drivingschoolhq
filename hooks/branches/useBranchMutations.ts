@@ -52,7 +52,12 @@ export const useCloseBranch = () => {
   return useMutation<CloseBranchResponse, ApiError, string>({
     mutationFn: closeBranch,
     onSuccess: () =>
-      invalidate([queryKeys.staff.all, queryKeys.instructors.all]),
+      invalidate([
+        queryKeys.staff.all,
+        queryKeys.instructors.all,
+        // canOperate / canManage depend on the home branch's status.
+        queryKeys.vehicles.all,
+      ]),
   });
 };
 
@@ -61,7 +66,12 @@ export const useReopenBranch = () => {
   return useMutation<Branch, ApiError, string>({
     mutationFn: reopenBranch,
     onSuccess: () =>
-      invalidate([queryKeys.staff.all, queryKeys.instructors.all]),
+      invalidate([
+        queryKeys.staff.all,
+        queryKeys.instructors.all,
+        // canOperate / canManage depend on the home branch's status.
+        queryKeys.vehicles.all,
+      ]),
   });
 };
 

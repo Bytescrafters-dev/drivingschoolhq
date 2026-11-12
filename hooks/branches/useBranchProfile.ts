@@ -8,6 +8,8 @@ export const useBranchProfile = (branchId: string) =>
   useQuery({
     queryKey: queryKeys.branches.profile(branchId),
     queryFn: () => fetchBranchProfile(branchId),
+    // Never request an empty branch id.
+    enabled: Boolean(branchId),
     retry: (failureCount, error) =>
       !(error instanceof ApiError && error.status < 500) && failureCount < 1,
   });

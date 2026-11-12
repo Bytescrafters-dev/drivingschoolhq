@@ -97,6 +97,12 @@ export const LicenceCard = ({
                 )}
               </Field>
             </dl>
+            {licence.recordedBy && (
+              <p className="text-muted-foreground text-xs">
+                Recorded by {licence.recordedBy.fullName} on{" "}
+                {formatDateTime(licence.createdAt)}.
+              </p>
+            )}
             {canChange && (
               <p className="text-muted-foreground text-xs">
                 <strong className="font-medium">Renew</strong> when a new
