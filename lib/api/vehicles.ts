@@ -2,7 +2,13 @@ import { apiFetch } from "@/lib/api/client";
 import { vehicleListQuery } from "@/lib/vehicles";
 import type {
   CorrectOdometerInput,
+  CreateMaintenanceInput,
   CreateVehicleInput,
+  MaintenanceFilters,
+  MaintenancePage,
+  RecordMaintenanceResponse,
+  UpdateMaintenanceInput,
+  UpdateMaintenanceResponse,
   OdometerPage,
   RecordOdometerInput,
   SettableVehicleStatus,
@@ -74,4 +80,33 @@ export const fetchOdometerHistory = (
 ) =>
   apiFetch<OdometerPage>(
     `${vehiclePath(id, "/odometer")}?page=${page}&pageSize=${Math.min(pageSize, 100)}`,
+  );
+
+/** Newest first. */
+export const fetchMaintenance = (id: string, filters: MaintenanceFilters) => {
+  const params = new URLSearchParams();
+  if (filters.type) params.set("type", filters.type);
+  params.set("page", String(Math.max(1, filters.page)));
+  params.set("pageSize", String(Math.min(Math.max(1, filters.pageSize), 100)));
+  return apiFetch<MaintenancePage>(
+    `${vehiclePath(id, "/maintenance")}?${params}`,
+  );
+};
+
+/** May also record a Maintenance odometer reading (`odometerRecorded`). */
+export const recordMaintenance = (id: string, input: CreateMaintenanceInput) =>
+  apiFetch<RecordMaintenanceResponse>(vehiclePath(id, "/maintenance"), {
+    method: "POST",
+    body: json(input),
+  });
+
+/** Date and km can't change; send changed fields only. */
+export const updateMaintenance = (
+  id: string,
+  recordId: string,
+  patch: UpdateMaintenanceInput,
+) =>
+  apiFetch<UpdateMaintenanceResponse>(
+    vehiclePath(id, `/maintenance/${encodeURIComponent(recordId)}`),
+    { method: "PATCH", body: json(patch) },
   );

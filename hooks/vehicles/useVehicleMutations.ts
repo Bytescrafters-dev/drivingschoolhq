@@ -8,6 +8,8 @@ import type { ApiError } from "@/lib/api/client";
 import { getApiErrorCode } from "@/lib/api/error-messages";
 import {
   correctOdometer,
+  recordMaintenance,
+  updateMaintenance,
   reactivateVehicle,
   recordOdometer,
   registerVehicle,
@@ -19,6 +21,10 @@ import {
 import { queryKeys } from "@/shared/constants/query-keys";
 import type {
   CorrectOdometerInput,
+  CreateMaintenanceInput,
+  RecordMaintenanceResponse,
+  UpdateMaintenanceInput,
+  UpdateMaintenanceResponse,
   CreateVehicleInput,
   RecordOdometerInput,
   SettableVehicleStatus,
@@ -34,6 +40,7 @@ const STALE_VEHICLE_CODES = new Set([
   "VEHICLE_NOT_RETIRED",
   "VEHICLE_ALREADY_IN_BRANCH",
   "BRANCH_CLOSED",
+  "MAINTENANCE_RECORD_NOT_FOUND",
 ]);
 
 // Our view of the branches (status, licence, offered classes) is out of date.
@@ -111,3 +118,29 @@ export const useSetVehicleStatus = () =>
 export const useRetireVehicle = () => useVehicleMutation(retireVehicle);
 
 export const useReactivateVehicle = () => useVehicleMutation(reactivateVehicle);
+
+/**
+ * Maintenance responses carry the updated vehicle (odometer, service plan,
+ * readiness): use it, then refetch the histories and lists.
+ */
+export const useRecordMaintenance = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<RecordMaintenanceResponse, ApiError, CreateMaintenanceInput>({
+    mutationFn: (input) => recordMaintenance(id, input),
+    onSuccess: (response) => applyVehicle(queryClient, response.vehicle),
+    onError: (error) => refetchIfStale(queryClient, error),
+  });
+};
+
+export const useUpdateMaintenance = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    UpdateMaintenanceResponse,
+    ApiError,
+    { recordId: string; patch: UpdateMaintenanceInput }
+  >({
+    mutationFn: ({ recordId, patch }) => updateMaintenance(id, recordId, patch),
+    onSuccess: (response) => applyVehicle(queryClient, response.vehicle),
+    onError: (error) => refetchIfStale(queryClient, error),
+  });
+};

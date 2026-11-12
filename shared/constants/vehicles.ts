@@ -1,4 +1,5 @@
 import type {
+  MaintenanceType,
   OdometerSource,
   SettableVehicleStatus,
   TransmissionType,
@@ -48,3 +49,20 @@ export const ODOMETER_SOURCE_LABELS: Record<OdometerSource, string> = {
 };
 
 export const MAX_ODOMETER_KM = 9_999_999;
+
+export const MAINTENANCE_TYPES: MaintenanceType[] = [
+  "ROUTINE_SERVICE",
+  "REPAIR",
+  "INSPECTION",
+  "OTHER",
+];
+
+export const MAINTENANCE_TYPE_LABELS: Record<MaintenanceType, string> = {
+  ROUTINE_SERVICE: "Routine service",
+  REPAIR: "Repair",
+  INSPECTION: "Inspection",
+  OTHER: "Other",
+};
+
+/** LKR amount with up to 2 decimals, e.g. "15000" or "15000.50". */
+export const COST_PATTERN = /^\d+(\.\d{1,2})?$/;

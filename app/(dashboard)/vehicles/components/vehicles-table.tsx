@@ -23,6 +23,7 @@ import type { Vehicle } from "@/types/vehicle";
 import {
   ClassNotOfferedBadge,
   ComplianceChip,
+  NextService,
   VehicleStatusBadge,
   isClassNotOffered,
 } from "./vehicle-badges";
@@ -39,6 +40,7 @@ const HEADERS = [
   "Odometer",
   "Revenue licence",
   "Insurance",
+  "Next service",
   "Dual controls",
   "",
 ];
@@ -149,6 +151,11 @@ export const VehiclesTable = ({ vehicles, busyId, ...handlers }: Props) => {
         ) : (
           <ComplianceChip vehicle={row.original} which="insurance" />
         ),
+    },
+    {
+      id: "nextService",
+      header: "Next service",
+      cell: ({ row }) => <NextService vehicle={row.original} />,
     },
     {
       id: "dual",

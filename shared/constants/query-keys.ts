@@ -1,6 +1,6 @@
 import type { InstructorProfileState } from "@/types/instructor";
 import type { StaffListFilters } from "@/types/staff";
-import type { VehicleListFilters } from "@/types/vehicle";
+import type { MaintenanceFilters, VehicleListFilters } from "@/types/vehicle";
 
 export const queryKeys = {
   me: ["tenant", "me"] as const,
@@ -39,5 +39,7 @@ export const queryKeys = {
     detail: (id: string) => ["vehicles", "detail", id] as const,
     odometer: (id: string, page: number, pageSize: number) =>
       ["vehicles", "odometer", id, page, pageSize] as const,
+    maintenance: (id: string, filters: MaintenanceFilters) =>
+      ["vehicles", "maintenance", id, filters] as const,
   },
 };

@@ -74,6 +74,7 @@ export const VehicleReadinessBanners = ({
   const update = canOperate
     ? { label: "Update compliance", onClick: actions.onUpdateCompliance }
     : undefined;
+  // SERVICE_* warnings are shown by the service summary card instead.
   for (const warning of readiness.warnings) {
     const isLicence = warning.code.startsWith("REVENUE_LICENCE");
     const name = isLicence ? "Revenue licence" : "Insurance";

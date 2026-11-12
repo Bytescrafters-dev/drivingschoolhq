@@ -49,6 +49,12 @@ import {
 } from "@/shared/constants/vehicles";
 import type { SettableVehicleStatus, Vehicle } from "@/types/vehicle";
 import { EditVehicleDialog } from "./edit-vehicle-dialog";
+import { MaintenanceCard } from "./maintenance-card";
+import {
+  MaintenanceDialog,
+  type MaintenanceDialogState,
+} from "./maintenance-dialog";
+import { ServiceSummaryCard } from "./service-summary-card";
 import { OdometerCard } from "./odometer-card";
 import { TransferVehicleDialog } from "./transfer-vehicle-dialog";
 import { useVehicleActions } from "./use-vehicle-actions";
@@ -130,6 +136,8 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
     focus: "details" | "compliance";
   } | null>(null);
   const [transferring, setTransferring] = useState(false);
+  const [maintenance, setMaintenance] =
+    useState<MaintenanceDialogState | null>(null);
 
   if (!canView) {
     return (
@@ -281,6 +289,16 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         }}
       />
 
+      <ServiceSummaryCard
+        vehicle={vehicle}
+        onRecordService={
+          canOperate
+            ? () =>
+                setMaintenance({ kind: "create", presetType: "ROUTINE_SERVICE" })
+            : undefined
+        }
+      />
+
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <Card>
           <CardHeader>
@@ -370,6 +388,25 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         }
       />
 
+      <MaintenanceCard
+        vehicleId={vehicle.id}
+        onRecord={
+          canOperate ? () => setMaintenance({ kind: "create" }) : undefined
+        }
+        onEdit={
+          canOperate
+            ? (record) => setMaintenance({ kind: "edit", record })
+            : undefined
+        }
+      />
+
+      <MaintenanceDialog
+        vehicle={vehicle}
+        state={canOperate ? maintenance : null}
+        onOpenChange={(open) => !open && setMaintenance(null)}
+        onCorrectOdometer={() => actions.correctReading(vehicle)}
+        onMarkInMaintenance={() => actions.setStatus(vehicle, "MAINTENANCE")}
+      />
       <EditVehicleDialog
         vehicle={editing && canOperate ? vehicle : null}
         focus={editing?.focus}

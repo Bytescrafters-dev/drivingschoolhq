@@ -60,6 +60,12 @@ const MESSAGES: Record<string, string> = {
   VEHICLE_ALREADY_RETIRED: "This vehicle is already retired.",
   VEHICLE_NOT_RETIRED: "This vehicle is already active.",
   VEHICLE_ALREADY_IN_BRANCH: "The vehicle is already registered to that branch.",
+  MAINTENANCE_IN_FUTURE: "Maintenance can't be dated in the future.",
+  INVALID_NEXT_SERVICE:
+    "The next service must be after this maintenance (later date, higher km).",
+  INVALID_AMOUNT: "Enter an amount like 15000 or 15000.50.",
+  MAINTENANCE_RECORD_NOT_FOUND:
+    "This maintenance record changed. The history has been reloaded.",
   BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",

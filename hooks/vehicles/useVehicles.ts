@@ -1,12 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import {
+  fetchMaintenance,
   fetchOdometerHistory,
   fetchVehicle,
   fetchVehicles,
 } from "@/lib/api/vehicles";
 import { queryKeys } from "@/shared/constants/query-keys";
-import type { VehicleListFilters } from "@/types/vehicle";
+import type { MaintenanceFilters, VehicleListFilters } from "@/types/vehicle";
 
 /** The active branch's fleet; refetches when the branch changes. */
 export const useVehicles = (filters: VehicleListFilters, enabled = true) => {
@@ -36,5 +37,13 @@ export const useVehicleOdometer = (
   useQuery({
     queryKey: queryKeys.vehicles.odometer(id, page, pageSize),
     queryFn: () => fetchOdometerHistory(id, page, pageSize),
+    placeholderData: keepPreviousData,
+  });
+
+/** Maintenance history, newest first. */
+export const useVehicleMaintenance = (id: string, filters: MaintenanceFilters) =>
+  useQuery({
+    queryKey: queryKeys.vehicles.maintenance(id, filters),
+    queryFn: () => fetchMaintenance(id, filters),
     placeholderData: keepPreviousData,
   });

@@ -2,6 +2,7 @@ import { AlertTriangleIcon, CircleAlertIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { AMBER_BADGE, daysLeftLabel } from "@/components/licences/expiry";
 import { formatCalendarDate } from "@/lib/dates";
+import { formatKm, serviceDue, serviceWarning } from "@/lib/vehicles";
 import { VEHICLE_STATUS_LABELS } from "@/shared/constants/vehicles";
 import type { Vehicle, VehicleStatus } from "@/types/vehicle";
 
@@ -114,4 +115,49 @@ export const ComplianceChip = ({
         <span className="text-muted-foreground">—</span>
       );
   }
+};
+
+/** "Due soon" (amber) or "Overdue" (red) from the SERVICE_* warning. */
+export const ServiceStatusChip = ({ vehicle }: { vehicle: Vehicle }) => {
+  const warning = serviceWarning(vehicle);
+  if (!warning) return null;
+  return warning.code === "SERVICE_OVERDUE" ? (
+    <Badge variant="destructive">
+      <CircleAlertIcon aria-hidden />
+      Service overdue
+    </Badge>
+  ) : (
+    <Badge className={AMBER_BADGE}>
+      <AlertTriangleIcon aria-hidden />
+      Service due soon
+    </Badge>
+  );
+};
+
+/** Next service date and/or km with what's left, plus the due chip. */
+export const NextService = ({ vehicle }: { vehicle: Vehicle }) => {
+  const { service } = vehicle;
+  if (!service || vehicle.status === "RETIRED") {
+    return <span className="text-muted-foreground">—</span>;
+  }
+  const due = serviceDue(service);
+  return (
+    <span className="flex flex-col items-start gap-1">
+      {service.nextServiceDate && (
+        <span className="whitespace-nowrap">
+          {formatCalendarDate(service.nextServiceDate)}
+          {due.date && (
+            <span className="text-muted-foreground"> · {due.date}</span>
+          )}
+        </span>
+      )}
+      {service.nextServiceOdometerKm !== null && (
+        <span className="whitespace-nowrap tabular-nums">
+          {formatKm(service.nextServiceOdometerKm)}
+          {due.km && <span className="text-muted-foreground"> · {due.km}</span>}
+        </span>
+      )}
+      <ServiceStatusChip vehicle={vehicle} />
+    </span>
+  );
 };

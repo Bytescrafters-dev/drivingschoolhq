@@ -27,8 +27,26 @@ export type VehicleBlocker =
   /** The home branch no longer offers the class. */
   | { code: "VEHICLE_CLASS_NOT_OFFERED" };
 
+/** Service due soon / overdue; the matching side (date or km) is set. */
+export type ServiceWarning =
+  | {
+      code: "SERVICE_DUE_SOON";
+      dueOn: string | null;
+      dueAtKm: number | null;
+      daysLeft: number | null;
+      kmLeft: number | null;
+    }
+  | {
+      code: "SERVICE_OVERDUE";
+      dueOn: string | null;
+      dueAtKm: number | null;
+      daysOverdue: number | null;
+      kmOverdue: number | null;
+    };
+
 /** Never block; none for retired vehicles. */
 export type VehicleWarning =
+  | ServiceWarning
   | { code: "REVENUE_LICENCE_NOT_RECORDED" }
   | { code: "REVENUE_LICENCE_EXPIRED"; expiredOn: string }
   | { code: "REVENUE_LICENCE_EXPIRING"; expiresOn: string; daysLeft: number }
@@ -66,6 +84,8 @@ export type Vehicle = {
     expiresOn: string | null;
   };
   readiness: VehicleReadiness;
+  /** Null until a maintenance record sets a next service. */
+  service: VehicleService | null;
   canOperate: boolean;
   canManage: boolean;
   createdAt: string;
@@ -140,3 +160,85 @@ export type RecordOdometerInput = {
 };
 
 export type CorrectOdometerInput = { readingKm: number; notes: string };
+
+// ── Maintenance (chunk 8c-2) ────────────────────────────────────────────────
+
+export type MaintenanceType = "ROUTINE_SERVICE" | "REPAIR" | "INSPECTION" | "OTHER";
+
+/** From the latest record that set a next service date and/or km. */
+export type VehicleService = {
+  /** ISO date-time of the record that set the plan. */
+  lastServiceAt: string;
+  lastServiceType: MaintenanceType;
+  /** 'YYYY-MM-DD' */
+  nextServiceDate: string | null;
+  nextServiceOdometerKm: number | null;
+  /** Negative when overdue. */
+  daysUntilService: number | null;
+  /** Negative when overdue; null without a current odometer. */
+  kmUntilService: number | null;
+};
+
+/** Completed work; never deleted. `performedAt`/`odometerKm` are fixed. */
+export type MaintenanceRecord = {
+  id: string;
+  vehicleId: string;
+  maintenanceType: MaintenanceType;
+  /** ISO date-time. */
+  performedAt: string;
+  odometerKm: number | null;
+  description: string;
+  serviceProvider: string | null;
+  /** LKR with 2 decimals, e.g. "15000.00". */
+  cost: string | null;
+  /** 'YYYY-MM-DD' */
+  nextServiceDate: string | null;
+  nextServiceOdometerKm: number | null;
+  notes: string | null;
+  recordedBy: { id: string; fullName: string } | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateMaintenanceInput = {
+  maintenanceType: MaintenanceType;
+  description: string;
+  performedAt?: string;
+  odometerKm?: number;
+  serviceProvider?: string;
+  cost?: string;
+  nextServiceDate?: string;
+  nextServiceOdometerKm?: number;
+  notes?: string;
+};
+
+/** Changed fields only; `null` clears. Date and km can't change. */
+export type UpdateMaintenanceInput = Partial<{
+  maintenanceType: MaintenanceType;
+  description: string;
+  serviceProvider: string | null;
+  cost: string | null;
+  nextServiceDate: string | null;
+  nextServiceOdometerKm: number | null;
+  notes: string | null;
+}>;
+
+export type MaintenanceFilters = {
+  type: MaintenanceType | null;
+  page: number;
+  pageSize: number;
+};
+
+export type MaintenancePage = PaginatedResponse<MaintenanceRecord>;
+
+export type RecordMaintenanceResponse = {
+  record: MaintenanceRecord;
+  vehicle: Vehicle;
+  /** False when backdated: the km stays on the record only. */
+  odometerRecorded: boolean;
+};
+
+export type UpdateMaintenanceResponse = {
+  record: MaintenanceRecord;
+  vehicle: Vehicle;
+};
