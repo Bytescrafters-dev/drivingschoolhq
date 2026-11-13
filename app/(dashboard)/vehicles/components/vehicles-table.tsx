@@ -8,6 +8,8 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 import { CheckIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { describeUsage, formatShortDate } from "@/lib/bookings";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -20,6 +22,7 @@ import {
 import { formatKm } from "@/lib/vehicles";
 import { vehicleDetail } from "@/shared/constants/pageUrls";
 import type { Vehicle } from "@/types/vehicle";
+import { BookingFlags } from "./bookings/booking-badges";
 import {
   ClassNotOfferedBadge,
   ComplianceChip,
@@ -82,14 +85,25 @@ export const VehiclesTable = ({ vehicles, busyId, ...handlers }: Props) => {
     {
       id: "registration",
       header: "Registration",
-      cell: ({ row }) => (
-        <Link
-          href={vehicleDetail(row.original.id)}
-          className="font-mono font-medium whitespace-nowrap underline-offset-4 hover:underline"
-        >
-          {row.original.registrationNumber}
-        </Link>
-      ),
+      cell: ({ row }) => {
+        const v = row.original;
+        return (
+          <div className="flex flex-col items-start gap-1">
+            <Link
+              href={vehicleDetail(v.id)}
+              className="font-mono font-medium whitespace-nowrap underline-offset-4 hover:underline"
+            >
+              {v.registrationNumber}
+            </Link>
+            {v.viewerAccess === "BORROWER" && (
+              <Badge variant="outline">Borrowed</Badge>
+            )}
+            {v.ownershipType === "EXTERNAL" && (
+              <Badge variant="outline">Rented in</Badge>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: "class",
@@ -116,12 +130,38 @@ export const VehiclesTable = ({ vehicles, busyId, ...handlers }: Props) => {
     {
       id: "status",
       header: "Status",
-      cell: ({ row }) => (
-        <div className="flex flex-col items-start gap-1">
-          <VehicleStatusBadge status={row.original.status} />
-          {isClassNotOffered(row.original) && <ClassNotOfferedBadge />}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const v = row.original;
+        const usage = describeUsage(v);
+        const away = v.readiness.blockers.some(
+          (b) => b.code === "VEHICLE_ON_LOAN" || b.code === "VEHICLE_RENTED_OUT",
+        );
+        const notOnRental = v.readiness.blockers.some(
+          (b) => b.code === "VEHICLE_NOT_ON_RENTAL",
+        );
+        return (
+          <div className="flex max-w-56 flex-col items-start gap-1">
+            <div className="flex flex-wrap gap-1">
+              <VehicleStatusBadge status={v.status} />
+              {isClassNotOffered(v) && <ClassNotOfferedBadge />}
+              {away && <Badge variant="secondary">Not available here</Badge>}
+              {notOnRental && <Badge variant="secondary">Not on rental</Badge>}
+              {v.usage && (
+                <BookingFlags
+                  overdue={v.usage.overdue}
+                  handoverLate={v.usage.handoverLate}
+                />
+              )}
+            </div>
+            {usage && <span className="text-xs">{usage}</span>}
+            {v.nextBooking && (
+              <span className="text-muted-foreground text-xs">
+                Booked from {formatShortDate(v.nextBooking.startsAt)}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: "odometer",

@@ -13,6 +13,9 @@ import {
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
   VEHICLES,
+  VEHICLE_LOANS,
+  VEHICLE_RENTALS_IN,
+  VEHICLE_RENTALS_OUT,
 } from "@/shared/constants/pageUrls";
 
 const resolvePageHeader = (pathname: string) => {
@@ -23,6 +26,9 @@ const resolvePageHeader = (pathname: string) => {
   if (pathname === MY_INSTRUCTOR_PROFILE) return "My instructor profile";
   if (pathname === INSTRUCTORS) return "Instructors";
   if (pathname.startsWith(`${INSTRUCTORS}/`)) return "Instructor";
+  if (pathname === VEHICLE_LOANS) return "Loans";
+  if (pathname === VEHICLE_RENTALS_OUT) return "Rentals out";
+  if (pathname === VEHICLE_RENTALS_IN) return "Rentals in";
   if (pathname === VEHICLES) return "Vehicles";
   if (pathname.startsWith(`${VEHICLES}/`)) return "Vehicle";
   switch (pathname) {

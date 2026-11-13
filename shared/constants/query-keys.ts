@@ -1,6 +1,11 @@
 import type { InstructorProfileState } from "@/types/instructor";
 import type { StaffListFilters } from "@/types/staff";
 import type { MaintenanceFilters, VehicleListFilters } from "@/types/vehicle";
+import type {
+  BookingKind,
+  BookingListFilters,
+  LoanListFilters,
+} from "@/types/vehicle-booking";
 
 export const queryKeys = {
   me: ["tenant", "me"] as const,
@@ -41,5 +46,22 @@ export const queryKeys = {
       ["vehicles", "odometer", id, page, pageSize] as const,
     maintenance: (id: string, filters: MaintenanceFilters) =>
       ["vehicles", "maintenance", id, filters] as const,
+    // Bookings live under "vehicles": any booking change affects vehicles
+    // (usage, readiness, odometer) and lists in two branches.
+    bookings: (id: string, filters: BookingListFilters) =>
+      ["vehicles", "bookings", id, filters] as const,
+    loanTargets: (id: string) => ["vehicles", "loan-targets", id] as const,
+    /** Branch-scoped. */
+    loans: (branchId: string, filters: LoanListFilters) =>
+      ["vehicles", "loans", branchId, filters] as const,
+    /** Branch-scoped. */
+    rentalsOut: (branchId: string, filters: BookingListFilters) =>
+      ["vehicles", "rentals-out", branchId, filters] as const,
+    /** Branch-scoped. */
+    rentalsIn: (branchId: string, filters: BookingListFilters) =>
+      ["vehicles", "rentals-in", branchId, filters] as const,
+    external: (search: string) => ["vehicles", "external", search] as const,
+    booking: (kind: BookingKind, id: string) =>
+      ["vehicles", "booking", kind, id] as const,
   },
 };

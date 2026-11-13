@@ -19,16 +19,24 @@ const ALL = "all";
 /** A class filter option; `count` is omitted when unknown. */
 export type ClassFilterOption = { code: string; name: string; count?: number };
 
+const HOLDINGS = [
+  { value: "OWN", label: "Own" },
+  { value: "BORROWED", label: "Borrowed" },
+  { value: "RENTED_IN", label: "Rented in" },
+];
+
 type Props = {
   search: string;
   vehicleClass: string | null;
+  holding: string | null;
   classOptions: ClassFilterOption[];
-  onChange: (key: "q" | "class", value: string | null) => void;
+  onChange: (key: "q" | "class" | "holding", value: string | null) => void;
 };
 
 export const VehicleFilters = ({
   search: initialSearch,
   vehicleClass,
+  holding,
   classOptions,
   onChange,
 }: Props) => {
@@ -40,7 +48,7 @@ export const VehicleFilters = ({
   );
 
   return (
-    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_11rem]">
       <div className="relative">
         <Label htmlFor="vehicle-search" className="sr-only">
           Search by registration, make or model
@@ -92,6 +100,23 @@ export const VehicleFilters = ({
             <SelectItem key={c.code} value={c.code}>
               {c.code} — {c.name}
               {c.count !== undefined && ` (${c.count})`}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select
+        value={holding ?? ALL}
+        onValueChange={(v) => onChange("holding", v === ALL ? null : v)}
+      >
+        <SelectTrigger className="w-full" aria-label="Filter by holding">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>All holdings</SelectItem>
+          {HOLDINGS.map((h) => (
+            <SelectItem key={h.value} value={h.value}>
+              {h.label}
             </SelectItem>
           ))}
         </SelectContent>

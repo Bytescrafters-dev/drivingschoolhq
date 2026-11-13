@@ -1,10 +1,15 @@
 import type { PaginatedResponse } from "@/types/pagination";
+import type { VehicleBooking } from "@/types/vehicle-booking";
 
 export type VehicleStatus = "ACTIVE" | "MAINTENANCE" | "UNAVAILABLE" | "RETIRED";
 /** Statuses set from the status menu (RETIRED has its own actions). */
 export type SettableVehicleStatus = Exclude<VehicleStatus, "RETIRED">;
 export type VehicleOwnershipType = "TENANT_OWNED" | "EXTERNAL";
 export type TransmissionType = "MANUAL" | "AUTOMATIC";
+/** How the viewer relates to the vehicle. */
+export type VehicleViewerAccess = "HOME" | "BORROWER" | "RENTER";
+/** Fleet list holding filter (omitted = all). */
+export type VehicleHolding = "OWN" | "BORROWED" | "RENTED_IN";
 
 export type OdometerSource =
   | "INITIAL"
@@ -24,8 +29,14 @@ export type VehicleBlocker =
   | { code: "VEHICLE_RETIRED" }
   | { code: "VEHICLE_IN_MAINTENANCE" }
   | { code: "VEHICLE_UNAVAILABLE" }
-  /** The home branch no longer offers the class. */
-  | { code: "VEHICLE_CLASS_NOT_OFFERED" };
+  /** The branch holding it doesn't offer the class. */
+  | { code: "VEHICLE_CLASS_NOT_OFFERED" }
+  /** Lent to another branch (home branch's view). */
+  | { code: "VEHICLE_ON_LOAN" }
+  /** With an outside renter. */
+  | { code: "VEHICLE_RENTED_OUT" }
+  /** Outside vehicle between rentals. */
+  | { code: "VEHICLE_NOT_ON_RENTAL" };
 
 /** Service due soon / overdue; the matching side (date or km) is set. */
 export type ServiceWarning =
@@ -86,6 +97,11 @@ export type Vehicle = {
   readiness: VehicleReadiness;
   /** Null until a maintenance record sets a next service. */
   service: VehicleService | null;
+  /** The loan/rental that has it away from home now. */
+  usage: VehicleBooking | null;
+  /** Earliest scheduled loan/rental. */
+  nextBooking: VehicleBooking | null;
+  viewerAccess: VehicleViewerAccess;
   canOperate: boolean;
   canManage: boolean;
   createdAt: string;
@@ -124,6 +140,7 @@ export type UpdateVehicleInput = Partial<
 
 export type VehicleListFilters = {
   status: VehicleStatus | null;
+  holding: VehicleHolding | null;
   vehicleClass: string | null;
   search: string;
   page: number;

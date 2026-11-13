@@ -14,3 +14,6 @@ export const instructorProfile = (userId: string) =>
 export const VEHICLES = "/vehicles";
 export const vehicleDetail = (vehicleId: string) =>
   `${VEHICLES}/${encodeURIComponent(vehicleId)}`;
+export const VEHICLE_LOANS = "/vehicles/loans";
+export const VEHICLE_RENTALS_OUT = "/vehicles/rentals-out";
+export const VEHICLE_RENTALS_IN = "/vehicles/rentals-in";

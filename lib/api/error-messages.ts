@@ -66,6 +66,33 @@ const MESSAGES: Record<string, string> = {
   INVALID_AMOUNT: "Enter an amount like 15000 or 15000.50.",
   MAINTENANCE_RECORD_NOT_FOUND:
     "This maintenance record changed. The history has been reloaded.",
+  INVALID_BOOKING_PERIOD: "The end must be after the start.",
+  BOOKING_IN_PAST: "The end has already passed. Choose a later end.",
+  BOOKING_TIME_IN_FUTURE: "This time can't be in the future.",
+  LOAN_TO_HOME_BRANCH: "A vehicle can't be lent to its own branch.",
+  RATE_AMOUNT_REQUIRED: "Enter the rate amount.",
+  INVALID_RATE: "A free rental can't have an amount.",
+  RETURN_BEFORE_HANDOVER: "The return can't be before the handover.",
+  VEHICLE_HOME_BRANCH_ONLY: "Only the vehicle's home branch can do this.",
+  LOAN_NOT_FOUND: "Loan not found.",
+  RENTAL_OUT_NOT_FOUND: "Rental not found.",
+  RENTAL_IN_NOT_FOUND: "Rental not found.",
+  VEHICLE_IN_USE: "Return the other booking first.",
+  VEHICLE_NOT_USABLE: "Set the vehicle to Active first.",
+  BOOKING_PERIOD_ENDED: "The planned end has passed. Move the end date first.",
+  BOOKING_ALREADY_HANDED_OVER: "This booking has already been handed over.",
+  BOOKING_NOT_HANDED_OVER: "This booking hasn't been handed over yet.",
+  BOOKING_CLOSED: "This booking is completed or cancelled.",
+  VEHICLE_HAS_OPEN_BOOKINGS: "Complete or cancel its loans and rentals first.",
+  BRANCH_HAS_VEHICLE_BOOKINGS:
+    "Return or cancel the loans to this branch first.",
+  VEHICLE_NOT_TENANT_OWNED: "This isn't one of the school's own vehicles.",
+  RENTAL_IN_NOT_OPEN: "This vehicle can only be changed during an open rental.",
+  REGISTRATION_IS_FLEET_VEHICLE: "This is one of your own vehicles.",
+  REGISTRATION_IS_RENTED_VEHICLE:
+    "This number belongs to a vehicle the school rents in.",
+  EXTERNAL_VEHICLE_CLASS_MISMATCH:
+    "This vehicle is recorded with another class. Correct it on the vehicle first.",
   BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",

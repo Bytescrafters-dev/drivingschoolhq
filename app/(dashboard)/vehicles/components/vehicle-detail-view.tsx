@@ -4,12 +4,15 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArchiveIcon,
+  InfoIcon,
   ArrowRightLeftIcon,
   ChevronDownIcon,
   PencilIcon,
   RotateCcwIcon,
   SearchXIcon,
 } from "lucide-react";
+import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
@@ -36,9 +39,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NoPermissionState } from "@/components/common/no-permission-state";
+import { AMBER_ALERT } from "@/components/licences/expiry";
 import { usePermissions } from "@/hooks/auth/usePermissions";
 import { useVehicle } from "@/hooks/vehicles/useVehicles";
 import { ApiError } from "@/lib/api/client";
+import { describeUsage, formatShortDate } from "@/lib/bookings";
 import { formatDateTime } from "@/lib/dates";
 import { VEHICLES } from "@/shared/constants/pageUrls";
 import { TenantPermission } from "@/shared/constants/permissions";
@@ -48,6 +53,12 @@ import {
   VEHICLE_STATUS_LABELS,
 } from "@/shared/constants/vehicles";
 import type { SettableVehicleStatus, Vehicle } from "@/types/vehicle";
+import type { BookingKind } from "@/types/vehicle-booking";
+import { BookingFlags } from "./bookings/booking-badges";
+import { BookingSheet } from "./bookings/booking-sheet";
+import { BookingsCard } from "./bookings/bookings-card";
+import { LendVehicleDialog } from "./bookings/lend-vehicle-dialog";
+import { RentOutDialog } from "./bookings/rent-out-dialog";
 import { EditVehicleDialog } from "./edit-vehicle-dialog";
 import { MaintenanceCard } from "./maintenance-card";
 import {
@@ -138,6 +149,11 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
   const [transferring, setTransferring] = useState(false);
   const [maintenance, setMaintenance] =
     useState<MaintenanceDialogState | null>(null);
+  const [booking, setBooking] = useState<{
+    kind: BookingKind;
+    id: string;
+  } | null>(null);
+  const [newBooking, setNewBooking] = useState<"lend" | "rentOut" | null>(null);
 
   if (!canView) {
     return (
@@ -196,16 +212,26 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
 
   const vehicle = query.data;
   const retired = vehicle.status === "RETIRED";
-  // Retired vehicles are read-only (the flag is false for them too).
+  const isBorrower = vehicle.viewerAccess === "BORROWER";
+  const isOwn = vehicle.ownershipType === "TENANT_OWNED";
+  // What the viewer may do. Retired vehicles are read-only (flags agree).
+  // Borrowing staff only set status and record readings; the rest stays
+  // with the home branch.
   const canOperate = vehicle.canOperate && !retired;
-  const { canManage } = vehicle;
+  const canEditVehicle = canOperate && !isBorrower;
+  const canMaintain = canEditVehicle && isOwn;
+  const canManage = vehicle.canManage && isOwn;
+  const canBook = canManage && !retired && vehicle.viewerAccess === "HOME";
   const busy = actions.busyId === vehicle.id;
-  const editDetails = canOperate
+  const usage = describeUsage(vehicle);
+  const editDetails = canEditVehicle
     ? () => setEditing({ focus: "details" })
     : undefined;
-  const editCompliance = canOperate
+  const editCompliance = canEditVehicle
     ? () => setEditing({ focus: "compliance" })
     : undefined;
+  const openBooking = (kind: BookingKind, id: string) =>
+    setBooking({ kind, id });
 
   return (
     <>
@@ -235,14 +261,32 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
               )}
             </p>
           )}
+          {usage && (
+            <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+              {usage}
+              {vehicle.usage && (
+                <BookingFlags
+                  overdue={vehicle.usage.overdue}
+                  handoverLate={vehicle.usage.handoverLate}
+                />
+              )}
+            </p>
+          )}
+          {vehicle.nextBooking && (
+            <p className="text-muted-foreground text-sm">
+              Booked from {formatShortDate(vehicle.nextBooking.startsAt)}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
+          {editDetails && (
+            <Button variant="outline" onClick={editDetails}>
+              <PencilIcon />
+              Edit
+            </Button>
+          )}
           {canOperate && (
             <>
-              <Button variant="outline" onClick={editDetails}>
-                <PencilIcon />
-                Edit
-              </Button>
               <StatusMenu
                 vehicle={vehicle}
                 busy={busy}
@@ -279,8 +323,36 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         </div>
       </div>
 
+      {!isOwn && (
+        <Alert>
+          <InfoIcon />
+          <AlertTitle>Rented vehicle — no home branch</AlertTitle>
+          <AlertDescription>
+            It belongs to an outside provider and doesn&apos;t count toward
+            your plan&apos;s vehicle limit. Your branch can change its details
+            and readings only during an open rental. Maintenance, lending and
+            renting out don&apos;t apply.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {isBorrower && (
+        <Alert className={AMBER_ALERT}>
+          <InfoIcon />
+          <AlertTitle>
+            On loan from {vehicle.homeBranch?.name ?? "its home branch"}
+          </AlertTitle>
+          <AlertDescription>
+            Details, compliance and maintenance are managed by{" "}
+            {vehicle.homeBranch?.name ?? "the home branch"}. While the loan is
+            active you can set the status and record odometer readings.
+          </AlertDescription>
+        </Alert>
+      )}
+
       <VehicleReadinessBanners
         vehicle={vehicle}
+        canEdit={canEditVehicle}
         actions={{
           onReactivate: () => actions.reactivate(vehicle),
           onSetActive: () => actions.setStatus(vehicle, "ACTIVE"),
@@ -289,15 +361,17 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         }}
       />
 
-      <ServiceSummaryCard
-        vehicle={vehicle}
-        onRecordService={
-          canOperate
-            ? () =>
-                setMaintenance({ kind: "create", presetType: "ROUTINE_SERVICE" })
-            : undefined
-        }
-      />
+      {isOwn && (
+        <ServiceSummaryCard
+          vehicle={vehicle}
+          onRecordService={
+            canMaintain
+              ? () =>
+                  setMaintenance({ kind: "create", presetType: "ROUTINE_SERVICE" })
+              : undefined
+          }
+        />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <Card>
@@ -329,7 +403,7 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
                 {vehicle.hasDualControls ? "Yes" : "No"}
               </Field>
               <Field label="Home branch">
-                {orDash(vehicle.homeBranch?.name)}
+                {isOwn ? orDash(vehicle.homeBranch?.name) : "None (rented vehicle)"}
               </Field>
               <Field label="Registered">
                 {formatDateTime(vehicle.createdAt)}
@@ -384,31 +458,71 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         vehicle={vehicle}
         onRecord={canOperate ? () => actions.recordReading(vehicle) : undefined}
         onCorrect={
-          canOperate ? () => actions.correctReading(vehicle) : undefined
+          canEditVehicle ? () => actions.correctReading(vehicle) : undefined
         }
       />
 
-      <MaintenanceCard
+      <BookingsCard
         vehicleId={vehicle.id}
-        onRecord={
-          canOperate ? () => setMaintenance({ kind: "create" }) : undefined
-        }
-        onEdit={
-          canOperate
-            ? (record) => setMaintenance({ kind: "edit", record })
-            : undefined
-        }
+        onOpenBooking={({ kind, id }) => openBooking(kind, id)}
+        onLend={canBook ? () => setNewBooking("lend") : undefined}
+        onRentOut={canBook ? () => setNewBooking("rentOut") : undefined}
+      />
+
+      {isOwn && (
+        <MaintenanceCard
+          vehicleId={vehicle.id}
+          onRecord={
+            canMaintain ? () => setMaintenance({ kind: "create" }) : undefined
+          }
+          onEdit={
+            canMaintain
+              ? (record) => setMaintenance({ kind: "edit", record })
+              : undefined
+          }
+        />
+      )}
+
+      <LendVehicleDialog
+        vehicle={vehicle}
+        open={canBook && newBooking === "lend"}
+        onOpenChange={(open) => !open && setNewBooking(null)}
+        onBooked={(loan) => {
+          toast.success(`Loan to ${loan.borrowerBranch.name} booked`, {
+            action: {
+              label: "View",
+              onClick: () => openBooking("loan", loan.id),
+            },
+          });
+        }}
+      />
+      <RentOutDialog
+        vehicle={vehicle}
+        open={canBook && newBooking === "rentOut"}
+        onOpenChange={(open) => !open && setNewBooking(null)}
+        onBooked={(rental) => {
+          toast.success(`Rental to ${rental.renter.name} booked`, {
+            action: {
+              label: "View",
+              onClick: () => openBooking("rentalOut", rental.id),
+            },
+          });
+        }}
+      />
+      <BookingSheet
+        booking={booking}
+        onOpenChange={(open) => !open && setBooking(null)}
       />
 
       <MaintenanceDialog
         vehicle={vehicle}
-        state={canOperate ? maintenance : null}
+        state={canMaintain ? maintenance : null}
         onOpenChange={(open) => !open && setMaintenance(null)}
         onCorrectOdometer={() => actions.correctReading(vehicle)}
         onMarkInMaintenance={() => actions.setStatus(vehicle, "MAINTENANCE")}
       />
       <EditVehicleDialog
-        vehicle={editing && canOperate ? vehicle : null}
+        vehicle={editing && canEditVehicle ? vehicle : null}
         focus={editing?.focus}
         onOpenChange={(open) => !open && setEditing(null)}
       />

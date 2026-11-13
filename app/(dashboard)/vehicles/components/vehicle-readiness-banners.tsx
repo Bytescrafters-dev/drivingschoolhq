@@ -3,6 +3,7 @@ import {
   ReadinessBannerList,
   type ReadinessBanner,
 } from "@/components/licences/readiness-banner-list";
+import { describeUsage } from "@/lib/bookings";
 import { formatCalendarDate, formatDate } from "@/lib/dates";
 import type { Vehicle } from "@/types/vehicle";
 
@@ -16,13 +17,20 @@ type Actions = {
 /** Vehicle readiness codes → banners. Actions follow the vehicle's flags. */
 export const VehicleReadinessBanners = ({
   vehicle,
+  canEdit,
   actions,
 }: {
   vehicle: Vehicle;
+  /** Details/compliance edits (not for borrowing staff). */
+  canEdit: boolean;
   actions: Actions;
 }) => {
   const { readiness, canOperate, canManage } = vehicle;
-  const branchName = vehicle.homeBranch?.name ?? "The home branch";
+  // The class check applies to the branch holding it (a borrower's own).
+  const branchName =
+    vehicle.viewerAccess === "BORROWER"
+      ? "This branch"
+      : (vehicle.homeBranch?.name ?? "The home branch");
   const banners: ReadinessBanner[] = [];
 
   for (const blocker of readiness.blockers) {
@@ -63,15 +71,33 @@ export const VehicleReadinessBanners = ({
           title: `${branchName} no longer offers class ${vehicle.vehicleClass.code}`,
           description:
             "It can't be used for this branch's training. Re-offer the class in the branch profile, transfer the vehicle, or change its class.",
-          action: canOperate
+          action: canEdit
             ? { label: "Change class", onClick: actions.onChangeClass }
             : undefined,
+        });
+        break;
+      case "VEHICLE_ON_LOAN":
+      case "VEHICLE_RENTED_OUT":
+        banners.push({
+          key: blocker.code,
+          tone: "muted",
+          title: "Not available here",
+          description: `${describeUsage(vehicle) ?? "It's away from its home branch"}. It can't be used by this branch until it's returned.`,
+        });
+        break;
+      case "VEHICLE_NOT_ON_RENTAL":
+        banners.push({
+          key: blocker.code,
+          tone: "muted",
+          title: "Not on rental",
+          description:
+            "This rented vehicle can only be used during an active rental.",
         });
         break;
     }
   }
 
-  const update = canOperate
+  const update = canEdit
     ? { label: "Update compliance", onClick: actions.onUpdateCompliance }
     : undefined;
   // SERVICE_* warnings are shown by the service summary card instead.

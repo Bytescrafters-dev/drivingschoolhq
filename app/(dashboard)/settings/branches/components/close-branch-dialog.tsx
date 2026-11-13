@@ -20,7 +20,7 @@ import {
   getApiErrorMessage,
   isGloballyHandledError,
 } from "@/lib/api/error-messages";
-import { VEHICLES } from "@/shared/constants/pageUrls";
+import { VEHICLES, VEHICLE_LOANS } from "@/shared/constants/pageUrls";
 import type { BranchListItem, CloseBranchResponse } from "@/types/branch";
 
 type Props = {
@@ -38,13 +38,16 @@ const CloseBranchContent = ({
   const router = useRouter();
   const { branches: workable, setActiveBranch } = useActiveBranch();
   const hasVehicles = getApiErrorCode(close.error) === "BRANCH_HAS_VEHICLES";
+  const isBorrowing =
+    getApiErrorCode(close.error) === "BRANCH_HAS_VEHICLE_BOOKINGS";
   // The Vehicles page shows the active branch, so switch to this one first.
   const canOpenVehicles = workable.some((b) => b.id === branch.id);
 
-  const openVehicles = () => {
+  // Vehicle pages show the active branch, so switch to this one first.
+  const openForBranch = (href: string) => {
     setActiveBranch(branch.id);
     onOpenChange(false);
-    router.push(VEHICLES);
+    router.push(href);
   };
 
   const onConfirm = () =>
@@ -82,7 +85,11 @@ const CloseBranchContent = ({
         <Alert variant="destructive" role="alert">
           <AlertCircleIcon />
           <AlertTitle>
-            {hasVehicles ? "This branch still has vehicles" : error}
+            {hasVehicles
+              ? "This branch still has vehicles"
+              : isBorrowing
+                ? "This branch is borrowing vehicles"
+                : error}
           </AlertTitle>
           {hasVehicles && (
             <AlertDescription>
@@ -92,9 +99,24 @@ const CloseBranchContent = ({
                   size="sm"
                   variant="outline"
                   className="mt-1"
-                  onClick={openVehicles}
+                  onClick={() => openForBranch(VEHICLES)}
                 >
                   View its vehicles
+                </Button>
+              )}
+            </AlertDescription>
+          )}
+          {isBorrowing && (
+            <AlertDescription>
+              <p>Return or cancel the loans to this branch first.</p>
+              {canOpenVehicles && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-1"
+                  onClick={() => openForBranch(`${VEHICLE_LOANS}?direction=IN`)}
+                >
+                  View its loans
                 </Button>
               )}
             </AlertDescription>

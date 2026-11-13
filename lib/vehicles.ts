@@ -15,6 +15,7 @@ export const formatKm = (km: number | null | undefined) =>
 export const vehicleListQuery = (filters: VehicleListFilters): string => {
   const params = new URLSearchParams();
   if (filters.status) params.set("status", filters.status);
+  if (filters.holding) params.set("holding", filters.holding);
   if (filters.vehicleClass) params.set("vehicleClass", filters.vehicleClass);
   const search = filters.search.trim();
   if (search) params.set("search", search.slice(0, 100));

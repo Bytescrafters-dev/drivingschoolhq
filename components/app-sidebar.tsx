@@ -27,6 +27,9 @@ import {
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
   VEHICLES,
+  VEHICLE_LOANS,
+  VEHICLE_RENTALS_IN,
+  VEHICLE_RENTALS_OUT,
 } from "@/shared/constants/pageUrls";
 
 // Central dashboard navigation. Add Administration / Customers sections here
@@ -58,7 +61,6 @@ const buildNav = ({
         : []),
     ],
   },
-  // Later: Maintenance, Loans and Rentals join Fleet here.
   ...(canViewVehicles
     ? [
         {
@@ -66,7 +68,12 @@ const buildNav = ({
           url: VEHICLES,
           icon: IconCar,
           collapsible: true,
-          items: [{ title: "Fleet", url: VEHICLES }],
+          items: [
+            { title: "Fleet", url: VEHICLES },
+            { title: "Loans", url: VEHICLE_LOANS },
+            { title: "Rentals out", url: VEHICLE_RENTALS_OUT },
+            { title: "Rentals in", url: VEHICLE_RENTALS_IN },
+          ],
         },
       ]
     : []),

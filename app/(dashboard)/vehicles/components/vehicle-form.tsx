@@ -460,6 +460,11 @@ export const applyVehicleFieldError = (
     case "VEHICLE_REGISTRATION_TAKEN":
       form.setError("registrationNumber", { message: "Already registered" });
       return true;
+    case "REGISTRATION_IS_RENTED_VEHICLE":
+      form.setError("registrationNumber", {
+        message: "This number belongs to a vehicle the school rents in.",
+      });
+      return true;
     case "VEHICLE_CLASS_NOT_OFFERED":
       form.setError("vehicleClass", {
         message: "This branch doesn't offer that class. Choose another.",
@@ -473,5 +478,6 @@ export const applyVehicleFieldError = (
 export const VEHICLE_FIELD_ERROR_CODES = [
   "INVALID_REGISTRATION_NUMBER",
   "VEHICLE_REGISTRATION_TAKEN",
+  "REGISTRATION_IS_RENTED_VEHICLE",
   "VEHICLE_CLASS_NOT_OFFERED",
 ];

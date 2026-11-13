@@ -139,9 +139,12 @@ const EditBody = ({
     label: `${c.code} — ${c.name}`,
   }));
   if (!offered.some((c) => c.code === vehicle.vehicleClass.code)) {
+    // Rented (outside) vehicles have no home branch to offer classes.
     options.unshift({
       code: vehicle.vehicleClass.code,
-      label: `${vehicle.vehicleClass.code} — ${vehicle.vehicleClass.name} (not offered)`,
+      label: `${vehicle.vehicleClass.code} — ${vehicle.vehicleClass.name}${
+        homeBranchId ? " (not offered)" : ""
+      }`,
     });
   }
 
