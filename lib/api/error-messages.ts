@@ -93,6 +93,9 @@ const MESSAGES: Record<string, string> = {
     "This number belongs to a vehicle the school rents in.",
   EXTERNAL_VEHICLE_CLASS_MISMATCH:
     "This vehicle is recorded with another class. Correct it on the vehicle first.",
+  CONCURRENT_UPDATE: "Someone else just changed this — please try again.",
+  RENTAL_AMOUNT_TOO_LARGE:
+    "The rate gives an amount too large to store. Check the km, or enter the final amount.",
   BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",

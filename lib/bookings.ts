@@ -61,5 +61,6 @@ export const describeUsage = (
 /** Who the booking is with, for timelines ("Kandy", "Lanka Films"). */
 export const bookingCounterparty = (booking: VehicleBooking) =>
   booking.type === "RENTAL_OUT"
-    ? (booking.renterName ?? "—")
+    ? // Hidden unless the viewer works in the home branch.
+      (booking.renterName ?? "Outside renter")
     : (booking.branch?.name ?? "—");

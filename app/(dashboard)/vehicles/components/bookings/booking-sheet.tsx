@@ -61,6 +61,10 @@ const Pricing = ({ pricing }: { pricing: RentalPricing }) => {
     pricing.finalAmount !== null &&
     pricing.computedFinalAmount !== null &&
     pricing.finalAmount !== pricing.computedFinalAmount;
+  // Returned with an override because the rate's amount was too large to
+  // store: there's no computed amount to compare with.
+  const enteredByHand =
+    pricing.finalAmount !== null && pricing.computedFinalAmount === null;
   return (
     <>
       <Row label="Rate">
@@ -80,6 +84,9 @@ const Pricing = ({ pricing }: { pricing: RentalPricing }) => {
               {" "}
               · overridden (the rate gave {formatLkr(pricing.computedFinalAmount)})
             </span>
+          )}
+          {enteredByHand && (
+            <span className="text-muted-foreground"> · entered by hand</span>
           )}
         </Row>
       )}
@@ -214,12 +221,18 @@ const BookingDetail = ({ kind, id }: { kind: BookingKind; id: string }) => {
 
       <dl className="grid gap-4 px-4 pb-4">
         <Row label="Vehicle">
-          <Link
-            href={vehicleDetail(b.vehicle.id)}
-            className="underline underline-offset-4"
-          >
-            {b.vehicle.registrationNumber}
-          </Link>{" "}
+          {/* A rental cancelled before handover may not keep the vehicle
+              visible, so don't link to a page that would be "not found". */}
+          {b.status === "CANCELLED" && !b.handedOverAt ? (
+            <span className="font-mono">{b.vehicle.registrationNumber}</span>
+          ) : (
+            <Link
+              href={vehicleDetail(b.vehicle.id)}
+              className="underline underline-offset-4"
+            >
+              {b.vehicle.registrationNumber}
+            </Link>
+          )}{" "}
           · {b.vehicle.make} {b.vehicle.model} · Class {b.vehicle.vehicleClass.code}
         </Row>
         <Parties booking={b} />

@@ -48,6 +48,8 @@ const applyBooking = (queryClient: QueryClient, booking: AnyBooking) => {
 
 // Our view of the booking, vehicle or branches is out of date.
 const STALE_CODES = new Set([
+  // Saved by someone else at the same moment: refetch so a retry is fresh.
+  "CONCURRENT_UPDATE",
   "BOOKING_ALREADY_HANDED_OVER",
   "BOOKING_NOT_HANDED_OVER",
   "BOOKING_CLOSED",

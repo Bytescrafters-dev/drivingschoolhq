@@ -74,13 +74,19 @@ const RentalsTable = ({
               </button>
               <div className="text-muted-foreground text-xs">
                 {r.vehicle.make} {r.vehicle.model} · Class{" "}
-                {r.vehicle.vehicleClass.code} ·{" "}
-                <Link
-                  href={vehicleDetail(r.vehicle.id)}
-                  className="underline underline-offset-4"
-                >
-                  Vehicle
-                </Link>
+                {r.vehicle.vehicleClass.code}
+                {/* Cancelled before handover: the vehicle may not be visible. */}
+                {!(r.status === "CANCELLED" && !r.handedOverAt) && (
+                  <>
+                    {" · "}
+                    <Link
+                      href={vehicleDetail(r.vehicle.id)}
+                      className="underline underline-offset-4"
+                    >
+                      Vehicle
+                    </Link>
+                  </>
+                )}
               </div>
             </TableCell>
             <TableCell className="align-top">

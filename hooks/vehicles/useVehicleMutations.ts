@@ -34,6 +34,8 @@ import type {
 
 // The cached vehicle is out of date.
 const STALE_VEHICLE_CODES = new Set([
+  // Saved by someone else at the same moment: refetch so a retry is fresh.
+  "CONCURRENT_UPDATE",
   "VEHICLE_NOT_FOUND",
   "VEHICLE_RETIRED",
   "VEHICLE_ALREADY_RETIRED",

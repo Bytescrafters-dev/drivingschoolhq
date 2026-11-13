@@ -115,14 +115,19 @@ const schema = z
   });
 type Form = z.infer<typeof schema>;
 
-const toInput = (f: Form): BookRentalInInput => {
+/**
+ * A known outside vehicle is refreshed from the fields sent; omitted optional
+ * fields keep their stored value. So dual controls are only sent when they
+ * came from a picked suggestion or the user changed the switch.
+ */
+const toInput = (f: Form, sendDualControls: boolean): BookRentalInInput => {
   const vehicle: BookRentalInInput["vehicle"] = {
     registrationNumber: f.registrationNumber.toUpperCase(),
     vehicleClass: f.vehicleClass,
     make: f.make,
     model: f.model,
-    hasDualControls: f.hasDualControls,
   };
+  if (sendDualControls) vehicle.hasDualControls = f.hasDualControls;
   if (f.year) vehicle.year = Number(f.year);
   if (f.transmission !== NO_TRANSMISSION) {
     vehicle.transmission = f.transmission as TransmissionType;
@@ -275,7 +280,7 @@ const RentInForm = ({
     setValue,
     watch,
     clearErrors,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -323,7 +328,8 @@ const RentInForm = ({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const rental = await book.mutateAsync(toInput(values));
+      const sendDual = Boolean(known) || Boolean(dirtyFields.hasDualControls);
+      const rental = await book.mutateAsync(toInput(values, sendDual));
       onDone();
       onBooked(rental as VehicleRentalIn);
     } catch (error) {

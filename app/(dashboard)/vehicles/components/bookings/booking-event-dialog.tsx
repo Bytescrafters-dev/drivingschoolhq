@@ -89,6 +89,7 @@ const FIELD_CODES = new Set([
   "BOOKING_TIME_IN_FUTURE",
   "RETURN_BEFORE_HANDOVER",
   "INVALID_AMOUNT",
+  "RENTAL_AMOUNT_TOO_LARGE",
 ]);
 
 const EventForm = ({
@@ -162,6 +163,16 @@ const EventForm = ({
       const code = getApiErrorCode(error);
       switch (code) {
         case "ODOMETER_DECREASE": {
+          if (event === "return" && currentKm !== null) {
+            // Booking readings can't be corrected yet: the handover km is the
+            // floor for the return, so explain the workaround.
+            setError("odometerKm", {
+              message: `Can't be below the handover km (${formatKm(currentKm)}). If the handover km was wrong, enter at least ${formatKm(currentKm)}, note the real km in Notes, and correct the vehicle's odometer afterwards.${
+                isRental ? " Override the final amount if needed." : ""
+              }`,
+            });
+            return;
+          }
           const base =
             currentKm !== null
               ? `Can't be below ${formatKm(currentKm)}.`
@@ -180,6 +191,7 @@ const EventForm = ({
           setError("at", { message: getApiErrorMessage(error) ?? "" });
           return;
         case "INVALID_AMOUNT":
+        case "RENTAL_AMOUNT_TOO_LARGE":
           setError("finalAmount", { message: getApiErrorMessage(error) ?? "" });
           return;
       }
@@ -244,6 +256,7 @@ const EventForm = ({
           />
           <p id="event-final-hint" className="text-muted-foreground text-xs">
             Leave empty to use the rate for the actual period and distance.
+            Enter it if the handover km was wrong.
             {"estimatedAmount" in booking &&
               booking.estimatedAmount &&
               ` Planned estimate: ${formatLkr(booking.estimatedAmount)}.`}

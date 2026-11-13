@@ -96,7 +96,7 @@ const Crumbs = ({ current }: { current: string }) => (
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="grid gap-1">
     <dt className="text-muted-foreground text-xs">{label}</dt>
-    <dd className="text-sm font-medium break-words">{children}</dd>
+    <dd className="text-sm font-medium wrap-break-word">{children}</dd>
   </div>
 );
 
@@ -147,8 +147,9 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
     focus: "details" | "compliance";
   } | null>(null);
   const [transferring, setTransferring] = useState(false);
-  const [maintenance, setMaintenance] =
-    useState<MaintenanceDialogState | null>(null);
+  const [maintenance, setMaintenance] = useState<MaintenanceDialogState | null>(
+    null,
+  );
   const [booking, setBooking] = useState<{
     kind: BookingKind;
     id: string;
@@ -169,8 +170,8 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
           <SearchXIcon className="text-muted-foreground size-6" aria-hidden />
           <p className="font-medium">Vehicle not found</p>
           <p className="text-muted-foreground text-sm">
-            It doesn&apos;t exist, or it belongs to a branch you can&apos;t
-            work in.
+            It doesn&apos;t exist, or it belongs to a branch you can&apos;t work
+            in.
           </p>
           <Button asChild variant="outline" className="mt-2">
             <Link href={VEHICLES}>Back to vehicles</Link>
@@ -328,9 +329,9 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
           <InfoIcon />
           <AlertTitle>Rented vehicle — no home branch</AlertTitle>
           <AlertDescription>
-            It belongs to an outside provider and doesn&apos;t count toward
-            your plan&apos;s vehicle limit. Your branch can change its details
-            and readings only during an open rental. Maintenance, lending and
+            It belongs to an outside provider and doesn&apos;t count toward your
+            plan&apos;s vehicle limit. Your branch can change its details and
+            readings only during an open rental. Maintenance, lending and
             renting out don&apos;t apply.
           </AlertDescription>
         </Alert>
@@ -367,7 +368,10 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
           onRecordService={
             canMaintain
               ? () =>
-                  setMaintenance({ kind: "create", presetType: "ROUTINE_SERVICE" })
+                  setMaintenance({
+                    kind: "create",
+                    presetType: "ROUTINE_SERVICE",
+                  })
               : undefined
           }
         />
@@ -403,7 +407,9 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
                 {vehicle.hasDualControls ? "Yes" : "No"}
               </Field>
               <Field label="Home branch">
-                {isOwn ? orDash(vehicle.homeBranch?.name) : "None (rented vehicle)"}
+                {isOwn
+                  ? orDash(vehicle.homeBranch?.name)
+                  : "None (rented vehicle)"}
               </Field>
               <Field label="Registered">
                 {formatDateTime(vehicle.createdAt)}

@@ -694,12 +694,20 @@ SCHEDULED ──handover──▶ ACTIVE ──return──▶ COMPLETED
       the home branch: `403 VEHICLE_HOME_BRANCH_ONLY`.
   - **After return:** they lose sight of the vehicle, but keep seeing the loan record.
 - No pricing on loans.
+- **Booking odometer readings can't be corrected yet.** The handover km is the floor for the return
+  km, so a mistyped (too high) handover km forces the return to at least that value and the
+  distance stays wrong.
+  - **Workaround:** record the real return km in the notes and fix the vehicle's odometer with a
+    correction afterwards. For rentals, override the final amount.
+  - An audited booking-reading correction may come later.
 
 ### Rentals-out
 
 - **Booking, edit and cancel** need `VEHICLES_MANAGE`, from the vehicle's home branch.
   **Handover and return** need `VEHICLES_OPERATE`, also from the home branch. Other branches don't
   see rentals-out (`404`).
+  - **Borrowing staff:** a branch borrowing the vehicle sees rental-out entries in the vehicle's
+    `/bookings` timeline (the vehicle is unavailable then), but `renterName` is `null` for them.
 - **Renter:** `renterName` (required), `renterPhone?`, `renterReference?` (NIC or company
   registration). Free text; there are no renter records yet.
 - **Rate:** `rateType` + `rateAmount` (LKR).
@@ -714,6 +722,9 @@ SCHEDULED ──handover──▶ ACTIVE ──return──▶ COMPLETED
   - **On return,** `finalAmount` is computed the same way from the **actual** handover→return
     period and distance.
     - **Override:** send `finalAmount` to override it. The override is audited with both values.
+      - If the calculated amount is too large to store (e.g. a mistyped return km on a per-km
+        rate), the return is rejected with `RENTAL_AMOUNT_TOO_LARGE` unless a `finalAmount` is sent.
+      - With an override, `computedFinalAmount` is `null` in that case.
     - **`computedFinalAmount`:** what the rate gave, so the UI can show "overridden".
   - No payments or invoices.
 
@@ -770,7 +781,7 @@ type VehicleBooking = {
   returnedAt: string | null;
   cancelledAt: string | null;
   branch: { id: string; name: string } | null; // the borrowing/renting branch
-  renterName: string | null; // rentals-out
+  renterName: string | null; // rentals-out; null unless you work in the home branch
   overdue: boolean;
   handoverLate: boolean;
 };
@@ -858,29 +869,31 @@ type BookingEventBody = {
 
 ### Errors
 
-| Code                                                                | When                                                                                      | UI                                                |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `400 INVALID_BOOKING_PERIOD`                                        | end not after start                                                                       | field error on the end                            |
-| `400 BOOKING_IN_PAST`                                               | end already passed                                                                        | field error on the end                            |
-| `400 BOOKING_TIME_IN_FUTURE`                                        | handover/return `at` in the future                                                        | field error                                       |
-| `400 LOAN_TO_HOME_BRANCH`                                           | lending to the vehicle's own branch                                                       | hide the home branch in the picker                |
-| `400 RATE_AMOUNT_REQUIRED` / `INVALID_RATE` / `INVALID_AMOUNT`      | missing amount for a paid rate / an amount on FREE / bad LKR string                       | field error                                       |
-| `400 RETURN_BEFORE_HANDOVER`                                        | return dated before the handover                                                          | field error                                       |
-| `403 VEHICLE_HOME_BRANCH_ONLY`                                      | a borrower editing the loan, the vehicle, or recording before handover                    | hide the action for `viewerAccess: 'BORROWER'`    |
-| `404 VEHICLE_NOT_FOUND` / `LOAN_NOT_FOUND` / `RENTAL_OUT_NOT_FOUND` | not reachable                                                                             | "Not found"                                       |
-| `404 BRANCH_NOT_FOUND`                                              | unknown borrower branch                                                                   | refresh the branch list                           |
-| `409 BRANCH_CLOSED`                                                 | borrower branch closed                                                                    | "That branch is closed"                           |
-| `409 BRANCH_PROFILE_INCOMPLETE` / `VEHICLE_CLASS_NOT_OFFERED`       | borrower can't serve the class                                                            | "Kandy doesn't offer class B"                     |
-| `409 VEHICLE_BOOKING_CONFLICT`                                      | overlaps another loan/rental (message gives the clashing period)                          | show the message; link to the vehicle's bookings  |
-| `409 VEHICLE_IN_USE`                                                | handover while another booking is still out                                               | "Return the other booking first"                  |
-| `409 VEHICLE_NOT_USABLE`                                            | handover of a vehicle not in status Active                                                | "Set the vehicle to Active first"                 |
-| `409 BOOKING_PERIOD_ENDED`                                          | handover after the planned end                                                            | "Move the end date first"                         |
-| `409 BOOKING_ALREADY_HANDED_OVER`                                   | cancel / change the start after handover, or handover twice                               | refetch; offer Return                             |
-| `409 BOOKING_NOT_HANDED_OVER`                                       | return before handover                                                                    | offer Cancel / Handover                           |
-| `409 BOOKING_CLOSED`                                                | any change to a completed/cancelled booking                                               | read-only                                         |
-| `409 ODOMETER_DECREASE` / `ODOMETER_OUT_OF_ORDER`                   | handover/return km below the current (or handover) km, or dated before the latest reading | inline, as for readings                           |
-| `409 VEHICLE_HAS_OPEN_BOOKINGS`                                     | retire/transfer with open bookings                                                        | "Complete or cancel its loans and rentals first"  |
-| `409 BRANCH_HAS_VEHICLE_BOOKINGS`                                   | closing a branch that is borrowing vehicles                                               | "Return or cancel the loans to this branch first" |
+| Code                                                                | When                                                                                      | UI                                                                  |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `400 INVALID_BOOKING_PERIOD`                                        | end not after start                                                                       | field error on the end                                              |
+| `400 BOOKING_IN_PAST`                                               | end already passed                                                                        | field error on the end                                              |
+| `400 BOOKING_TIME_IN_FUTURE`                                        | handover/return `at` in the future                                                        | field error                                                         |
+| `400 LOAN_TO_HOME_BRANCH`                                           | lending to the vehicle's own branch                                                       | hide the home branch in the picker                                  |
+| `400 RATE_AMOUNT_REQUIRED` / `INVALID_RATE` / `INVALID_AMOUNT`      | missing amount for a paid rate / an amount on FREE / bad LKR string                       | field error                                                         |
+| `400 RETURN_BEFORE_HANDOVER`                                        | return dated before the handover                                                          | field error                                                         |
+| `403 VEHICLE_HOME_BRANCH_ONLY`                                      | a borrower editing the loan, the vehicle, or recording before handover                    | hide the action for `viewerAccess: 'BORROWER'`                      |
+| `404 VEHICLE_NOT_FOUND` / `LOAN_NOT_FOUND` / `RENTAL_OUT_NOT_FOUND` | not reachable                                                                             | "Not found"                                                         |
+| `404 BRANCH_NOT_FOUND`                                              | unknown borrower branch                                                                   | refresh the branch list                                             |
+| `409 BRANCH_CLOSED`                                                 | borrower branch closed                                                                    | "That branch is closed"                                             |
+| `409 BRANCH_PROFILE_INCOMPLETE` / `VEHICLE_CLASS_NOT_OFFERED`       | borrower can't serve the class                                                            | "Kandy doesn't offer class B"                                       |
+| `409 VEHICLE_BOOKING_CONFLICT`                                      | overlaps another loan/rental (message gives the clashing period)                          | show the message; link to the vehicle's bookings                    |
+| `409 VEHICLE_IN_USE`                                                | handover while another booking is still out                                               | "Return the other booking first"                                    |
+| `409 VEHICLE_NOT_USABLE`                                            | handover of a vehicle not in status Active                                                | "Set the vehicle to Active first"                                   |
+| `409 BOOKING_PERIOD_ENDED`                                          | handover after the planned end                                                            | "Move the end date first"                                           |
+| `409 BOOKING_ALREADY_HANDED_OVER`                                   | cancel / change the start after handover, or handover twice                               | refetch; offer Return                                               |
+| `409 BOOKING_NOT_HANDED_OVER`                                       | return before handover                                                                    | offer Cancel / Handover                                             |
+| `409 BOOKING_CLOSED`                                                | any change to a completed/cancelled booking                                               | read-only                                                           |
+| `409 ODOMETER_DECREASE` / `ODOMETER_OUT_OF_ORDER`                   | handover/return km below the current (or handover) km, or dated before the latest reading | inline, as for readings                                             |
+| `409 CONCURRENT_UPDATE`                                             | another change to the same vehicle/branches was saved at the same moment                  | "Someone else just changed this — please try again" (safe to retry) |
+| `400 RENTAL_AMOUNT_TOO_LARGE`                                       | the rate gives an amount too large to store (usually a mistyped km)                       | check the km, or enter the final amount                             |
+| `409 VEHICLE_HAS_OPEN_BOOKINGS`                                     | retire/transfer with open bookings                                                        | "Complete or cancel its loans and rentals first"                    |
+| `409 BRANCH_HAS_VEHICLE_BOOKINGS`                                   | closing a branch that is borrowing vehicles                                               | "Return or cancel the loans to this branch first"                   |
 
 ### Screens
 
@@ -979,10 +992,12 @@ Outside vehicle (ownershipType EXTERNAL) = a third party's vehicle the school re
   year, transmission and dual controls.
 - **What the backend does with the registration number:**
   - **an outside vehicle with that number:** it is **reused**. Make, model, year, transmission and
-    dual controls are refreshed from the form; the class must match
+    dual controls are refreshed from the fields **sent** (omitted optional fields keep their stored
+    value; the refresh is audited as `VEHICLE_UPDATED`); the class must match
     (`EXTERNAL_VEHICLE_CLASS_MISMATCH`: fix the class on the vehicle first);
   - **one of the school's own vehicles:** `REGISTRATION_IS_FLEET_VEHICLE`;
-  - **otherwise:** a new outside vehicle is created.
+  - **otherwise:** a new outside vehicle is created. If two bookings create the same new vehicle at
+    the same moment, one gets `409 CONCURRENT_UPDATE`; retrying reuses the vehicle.
 - **Autocomplete:** `GET /tenant/vehicles/external?search=` (any branch of the school) returns up to
   20 matches. Picking one prefills the form.
 - **Registering a school vehicle** with the number of an outside vehicle gives
@@ -990,8 +1005,9 @@ Outside vehicle (ownershipType EXTERNAL) = a third party's vehicle the school re
 
 ### The outside vehicle's page
 
-- **Who sees it:** staff of any branch that has rented it, now or in the past
-  (`viewerAccess: 'RENTER'`).
+- **Who sees it:** staff of a branch with an open rental of it, or that rented it before (handed
+  over at least once) (`viewerAccess: 'RENTER'`). A rental cancelled before handover doesn't keep
+  the vehicle visible; the rental record itself stays in the branch's list.
 - **During an open rental** (scheduled or active), the renting branch's staff with
   `VEHICLES_OPERATE` (`canOperate`) may:
   - edit details and compliance;
