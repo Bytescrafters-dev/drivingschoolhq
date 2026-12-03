@@ -110,6 +110,19 @@ const MESSAGES: Record<string, string> = {
   CUSTOMER_INACTIVE: "This customer is inactive. Reactivate them to make changes.",
   CUSTOMER_ALREADY_INACTIVE: "This customer is already inactive.",
   CUSTOMER_NOT_INACTIVE: "This customer is already active.",
+  FILE_TYPE_NOT_ALLOWED: "Choose a JPEG or PNG photo under 5 MB.",
+  FILE_TOO_LARGE: "Choose a JPEG or PNG photo under 5 MB.",
+  FILE_SIZE_MISMATCH: "The upload didn't go through. Try again.",
+  FILE_TYPE_MISMATCH: "The upload didn't go through. Try again.",
+  FILE_NOT_FOUND: "The upload expired. Try again.",
+  FILE_ALREADY_USED: "The upload didn't go through. Try again.",
+  FILE_NOT_UPLOADED: "The upload hasn't finished yet. Try again.",
+  PROFILE_PHOTO_NOT_SET: "This customer has no photo.",
+  TOO_MANY_PENDING_UPLOADS:
+    "Too many unfinished uploads. Try again later (they expire after 24 hours).",
+  FILE_STORAGE_UNAVAILABLE: "Photo storage is temporarily unavailable. Try again.",
+  STORAGE_UPLOAD_FAILED:
+    "The photo couldn't be uploaded. Check your connection and try again.",
   BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",

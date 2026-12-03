@@ -49,3 +49,21 @@ export const customerListQuery = (filters: CustomerListFilters): string => {
   params.set("pageSize", String(Math.min(Math.max(1, filters.pageSize), 100)));
   return params.toString();
 };
+
+/** Refresh a signed photo link this long before it expires. */
+const LINK_MARGIN_MS = 30_000;
+
+/** How long a photo link stays fresh: until `expiresAt` minus a margin. */
+export const linkStaleTime = (expiresAt: string, now = Date.now()) => {
+  const ms = new Date(expiresAt).getTime() - now - LINK_MARGIN_MS;
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+};
+
+/** "A. B. Perera" → "AP" (for the avatar fallback). */
+export const customerInitials = (nameWithInitials: string) => {
+  const parts = nameWithInitials.replace(/\./g, " ").split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0];
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return `${first}${last}`.toUpperCase();
+};

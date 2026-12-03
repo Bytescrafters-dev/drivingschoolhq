@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import {
   ArchiveIcon,
+  CameraIcon,
   FileTextIcon,
   InfoIcon,
   PencilIcon,
@@ -55,8 +56,11 @@ import {
   CustomerStatusBadge,
   SpecialAssessmentBadge,
 } from "./customer-badges";
+import { CustomerAvatar } from "./customer-photo";
+import { CustomerPhotoDialog } from "./customer-photo-dialog";
 import { DeactivateCustomerDialog } from "./deactivate-customer-dialog";
 import { DrivingConditionsDialog } from "./driving-conditions-dialog";
+import { RemovePhotoDialog } from "./remove-photo-dialog";
 
 const Crumbs = ({ current }: { current: string }) => (
   <Breadcrumb>
@@ -89,7 +93,9 @@ export const CustomerProfileView = ({ customerId }: { customerId: string }) => {
   const canView = hasPermission(TenantPermission.CUSTOMERS_VIEW);
   const query = useCustomer(canView ? customerId : null);
   const reactivate = useReactivateCustomer(customerId);
-  const [dialog, setDialog] = useState<"conditions" | "deactivate" | null>(null);
+  const [dialog, setDialog] = useState<
+    "conditions" | "deactivate" | "photo" | "removePhoto" | null
+  >(null);
 
   if (!canView) {
     return (
@@ -153,16 +159,42 @@ export const CustomerProfileView = ({ customerId }: { customerId: string }) => {
       <Crumbs current={c.customerNumber} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-semibold tracking-tight">{c.nameWithInitials}</h2>
-            <CustomerStatusBadge status={c.status} />
-            {c.requiresSpecialDrivingAssessment && <SpecialAssessmentBadge />}
+        <div className="flex flex-wrap items-start gap-4">
+          <CustomerAvatar
+            customerId={c.id}
+            photo={c.profilePhoto}
+            name={c.nameWithInitials}
+            size="lg"
+          />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-semibold tracking-tight">{c.nameWithInitials}</h2>
+              <CustomerStatusBadge status={c.status} />
+              {c.requiresSpecialDrivingAssessment && <SpecialAssessmentBadge />}
+            </div>
+            <p className="text-muted-foreground text-sm">
+              <span className="font-mono">{c.customerNumber}</span> · {c.otherNames}{" "}
+              {c.lastName}
+            </p>
+            {canEdit && (
+              <div className="flex flex-wrap gap-1">
+                <Button size="sm" variant="outline" onClick={() => setDialog("photo")}>
+                  <CameraIcon />
+                  {c.profilePhoto ? "Change photo" : "Add photo"}
+                </Button>
+                {c.profilePhoto && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-muted-foreground"
+                    onClick={() => setDialog("removePhoto")}
+                  >
+                    Remove photo
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
-          <p className="text-muted-foreground text-sm">
-            <span className="font-mono">{c.customerNumber}</span> · {c.otherNames}{" "}
-            {c.lastName}
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canEdit && (
@@ -344,6 +376,16 @@ export const CustomerProfileView = ({ customerId }: { customerId: string }) => {
       <DrivingConditionsDialog
         customer={c}
         open={canEdit && dialog === "conditions"}
+        onOpenChange={(open) => !open && setDialog(null)}
+      />
+      <CustomerPhotoDialog
+        customer={c}
+        open={canEdit && dialog === "photo"}
+        onOpenChange={(open) => !open && setDialog(null)}
+      />
+      <RemovePhotoDialog
+        customer={c}
+        open={canEdit && Boolean(c.profilePhoto) && dialog === "removePhoto"}
         onOpenChange={(open) => !open && setDialog(null)}
       />
       <DeactivateCustomerDialog

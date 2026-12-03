@@ -22,6 +22,7 @@ import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import { usePermissions } from "@/hooks/auth/usePermissions";
 import { useCustomerLookup } from "@/hooks/customers/useCustomers";
 import { useCreateCustomer } from "@/hooks/customers/useCustomerMutations";
+import { useUploadCustomerPhoto } from "@/hooks/customers/useCustomerPhoto";
 import {
   getApiErrorCode,
   getApiErrorMessage,
@@ -45,7 +46,9 @@ import {
   normalizePassport,
   toCreateInput,
 } from "./customer-form";
+import { CustomerAvatar } from "./customer-photo";
 import { showCustomerWarnings } from "./customer-warnings";
+import { PhotoPicker, type PickedPhoto } from "./photo-picker";
 
 type Prefill = {
   nicNumber?: string;
@@ -170,8 +173,14 @@ const LookupStep = ({ onContinue }: { onContinue: (prefill: Prefill) => void }) 
                 <Link
                   key={m.id}
                   href={customerDetail(m.id)}
-                  className="hover:bg-accent/50 grid gap-1 rounded-lg border p-3 transition-colors"
+                  className="hover:bg-accent/50 flex items-start gap-3 rounded-lg border p-3 transition-colors"
                 >
+                  <CustomerAvatar
+                    customerId={m.id}
+                    photo={m.profilePhoto}
+                    name={m.nameWithInitials}
+                  />
+                  <span className="grid min-w-0 gap-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm">{m.customerNumber}</span>
                     <span className="font-medium">{m.nameWithInitials}</span>
@@ -186,6 +195,7 @@ const LookupStep = ({ onContinue }: { onContinue: (prefill: Prefill) => void }) 
                     />
                     <span>{formatCustomerPhone(m.phone)}</span>
                     <span>Registered at {m.registeredBranch.name}</span>
+                  </span>
                   </span>
                 </Link>
               ))}
@@ -224,7 +234,10 @@ export const RegisterCustomerFlow = () => {
   const { canWrite } = usePermissions();
   const { branch } = useActiveBranch();
   const create = useCreateCustomer();
+  const upload = useUploadCustomerPhoto();
   const [prefill, setPrefill] = useState<Prefill | null>(null);
+  // Optional; uploaded right after the customer is saved (attach needs the id).
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
 
   if (!canWrite(TenantPermission.CUSTOMERS_MANAGE)) {
     return (
@@ -245,27 +258,66 @@ export const RegisterCustomerFlow = () => {
           ? normalizePassport(prefill.passportNumber)
           : undefined,
       })}
-      pending={create.isPending}
+      pending={create.isPending || upload.isPending}
       error={create.error}
-      submitLabel="Register customer"
+      submitLabel={
+        upload.step === "uploading"
+          ? "Uploading photo…"
+          : upload.step === "saving"
+            ? "Saving photo…"
+            : "Register customer"
+      }
       onCancel={() => router.push(CUSTOMERS)}
       header={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-muted-foreground text-sm">
-            Registering at <span className="text-foreground font-medium">{branch?.name}</span>{" "}
-            (your working branch). Any branch can serve this customer.
-          </p>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setPrefill(null)}>
-            <ArrowLeftIcon />
-            Change identity
-          </Button>
-        </div>
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-muted-foreground text-sm">
+              Registering at <span className="text-foreground font-medium">{branch?.name}</span>{" "}
+              (your working branch). Any branch can serve this customer.
+            </p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setPrefill(null)}>
+              <ArrowLeftIcon />
+              Change identity
+            </Button>
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Photo (optional)</CardTitle>
+              <CardDescription>
+                A clear, front-facing photo. You can also add it later from the
+                customer&apos;s page.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PhotoPicker
+                value={photo}
+                onChange={setPhoto}
+                disabled={create.isPending || upload.isPending}
+              />
+            </CardContent>
+          </Card>
+        </>
       }
       onSave={async (values, form) => {
         try {
           const { customer, warnings } = await create.mutateAsync(toCreateInput(values));
           toast.success(`${customer.customerNumber} registered`);
           showCustomerWarnings(warnings);
+          if (photo) {
+            // The customer exists now; a photo failure doesn't undo that.
+            try {
+              await upload.mutateAsync({
+                customerId: customer.id,
+                blob: photo.blob,
+                fileName: photo.fileName,
+              });
+            } catch {
+              toast.error("The photo wasn't saved", {
+                description: "Add it again from the customer's page.",
+                duration: 10_000,
+              });
+            }
+          }
           router.push(customerDetail(customer.id));
         } catch (error) {
           applyCustomerFieldError(form, error);

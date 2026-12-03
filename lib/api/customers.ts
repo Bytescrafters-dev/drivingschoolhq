@@ -8,6 +8,7 @@ import type {
   CustomerPage,
   CustomerSaveResponse,
   DrivingCondition,
+  PhotoLink,
   UpdateCustomerInput,
 } from "@/types/customer";
 
@@ -65,3 +66,18 @@ export const deactivateCustomer = (id: string, reason: string) =>
 
 export const reactivateCustomer = (id: string) =>
   apiFetch<Customer>(customerPath(id, "/reactivate"), { method: "POST" });
+
+/** A short-lived (~5 min) link to the current photo; 404 when none. */
+export const fetchCustomerPhotoLink = (id: string) =>
+  apiFetch<PhotoLink>(customerPath(id, "/profile-photo"));
+
+/** Attaches an uploaded file (each upload can be attached once). */
+export const attachCustomerPhoto = (id: string, fileId: string) =>
+  apiFetch<Customer>(customerPath(id, "/profile-photo"), {
+    method: "PUT",
+    body: json({ fileId }),
+  });
+
+/** Removes the current photo (the file itself is kept by the backend). */
+export const removeCustomerPhoto = (id: string) =>
+  apiFetch<Customer>(customerPath(id, "/profile-photo"), { method: "DELETE" });

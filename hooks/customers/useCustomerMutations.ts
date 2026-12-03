@@ -8,6 +8,7 @@ import type { ApiError } from "@/lib/api/client";
 import {
   createCustomer,
   deactivateCustomer,
+  removeCustomerPhoto,
   reactivateCustomer,
   setDrivingConditions,
   updateCustomer,
@@ -29,10 +30,11 @@ const STALE_CODES = new Set([
   "CUSTOMER_NOT_INACTIVE",
   "CUSTOMER_NOT_FOUND",
   "CONCURRENT_UPDATE",
+  "PROFILE_PHOTO_NOT_SET",
 ]);
 
 /** Store the saved customer, then refetch lists (and lookups). */
-const applyCustomer = (queryClient: QueryClient, customer: Customer) => {
+export const applyCustomer = (queryClient: QueryClient, customer: Customer) => {
   queryClient.setQueryData(queryKeys.customers.detail(customer.id), customer);
   const detailKey = JSON.stringify(queryKeys.customers.detail(customer.id));
   return queryClient.invalidateQueries({
@@ -41,7 +43,7 @@ const applyCustomer = (queryClient: QueryClient, customer: Customer) => {
   });
 };
 
-const refetchIfStale = (queryClient: QueryClient, error: ApiError) => {
+export const refetchIfStale = (queryClient: QueryClient, error: ApiError) => {
   const code = getApiErrorCode(error);
   if (code && STALE_CODES.has(code)) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
@@ -90,3 +92,6 @@ export const useDeactivateCustomer = (id: string) =>
 
 export const useReactivateCustomer = (id: string) =>
   useCustomerMutation(() => reactivateCustomer(id));
+
+export const useRemoveCustomerPhoto = (id: string) =>
+  useCustomerMutation(() => removeCustomerPhoto(id));

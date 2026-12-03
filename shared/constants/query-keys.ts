@@ -45,6 +45,8 @@ export const queryKeys = {
     detail: (id: string) => ["customers", "detail", id] as const,
     lookup: (identity: string, passportCountry: string | null) =>
       ["customers", "lookup", identity, passportCountry] as const,
+    /** Keyed by the photo's fileId: a new photo means a new link. */
+    photo: (fileId: string) => ["customers", "photo", fileId] as const,
   },
   vehicles: {
     all: ["vehicles"] as const,

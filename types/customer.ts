@@ -26,6 +26,12 @@ export type DrivingCondition = {
 
 type PersonRef = { id: string; fullName: string };
 
+/** The current photo, if any. No URL: fetch a short-lived link to show it. */
+export type ProfilePhotoRef = { fileId: string; uploadedAt: string };
+
+/** `GET /tenant/customers/:id/profile-photo`: a link valid for ~5 minutes. */
+export type PhotoLink = { url: string; expiresAt: string };
+
 /** List and lookup rows. */
 export type CustomerSummary = {
   id: string;
@@ -46,6 +52,7 @@ export type CustomerSummary = {
   conditionTypes: DrivingConditionType[];
   /** Derived: true when there is at least one driving condition. */
   requiresSpecialDrivingAssessment: boolean;
+  profilePhoto: ProfilePhotoRef | null;
   createdAt: string;
 };
 
@@ -83,6 +90,7 @@ export type Customer = {
   updatedAt: string;
   drivingConditions: DrivingCondition[];
   requiresSpecialDrivingAssessment: boolean;
+  profilePhoto: ProfilePhotoRef | null;
 };
 
 /** Non-blocking: the customer is saved; staff may fix the details. */
