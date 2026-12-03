@@ -19,6 +19,9 @@ import { queryKeys } from "@/shared/constants/query-keys";
  *   refetch `me` so permission-gated UI updates.
  * - BRANCH_REQUIRED: a branch-scoped call was sent without X-Branch-Id
  *   (frontend bug).
+ * - TENANT_SUSPENDED: the school was suspended (possibly mid-session).
+ *   Refetch `me`, which switches the app to read-only mode and shows the
+ *   banner; toast once (a fixed id de-duplicates repeats).
  */
 const handleGlobalError = (client: QueryClient, error: unknown) => {
   if (!(error instanceof ApiError)) return;
@@ -29,6 +32,12 @@ const handleGlobalError = (client: QueryClient, error: unknown) => {
       break;
     case "TENANT_PERMISSION_DENIED":
       toast.error("You don't have permission to do this.");
+      void client.invalidateQueries({ queryKey: queryKeys.me });
+      break;
+    case "TENANT_SUSPENDED":
+      toast.error("Your school's access is suspended. Changes are blocked.", {
+        id: "tenant-suspended",
+      });
       void client.invalidateQueries({ queryKey: queryKeys.me });
       break;
     case "BRANCH_REQUIRED":

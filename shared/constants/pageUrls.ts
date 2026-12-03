@@ -17,3 +17,9 @@ export const vehicleDetail = (vehicleId: string) =>
 export const VEHICLE_LOANS = "/vehicles/loans";
 export const VEHICLE_RENTALS_OUT = "/vehicles/rentals-out";
 export const VEHICLE_RENTALS_IN = "/vehicles/rentals-in";
+export const CUSTOMERS = "/customers";
+export const CUSTOMERS_CREATE = "/customers/create";
+export const customerDetail = (id: string) =>
+  `${CUSTOMERS}/${encodeURIComponent(id)}`;
+export const customerUpdate = (id: string) =>
+  `${CUSTOMERS}/update/${encodeURIComponent(id)}`;

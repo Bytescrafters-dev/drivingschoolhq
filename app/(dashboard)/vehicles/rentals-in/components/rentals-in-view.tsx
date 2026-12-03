@@ -129,9 +129,9 @@ const RentalsTable = ({
 
 export const RentalsInView = () => {
   const { state, update } = useBookingListUrl();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, canWrite } = usePermissions();
   const canView = hasPermission(TenantPermission.VEHICLES_VIEW);
-  const canManage = hasPermission(TenantPermission.VEHICLES_MANAGE);
+  const canManage = canWrite(TenantPermission.VEHICLES_MANAGE);
   const { branch } = useActiveBranch();
   const [renting, setRenting] = useState(false);
   const list = useRentalsIn(

@@ -90,9 +90,9 @@ const useVehicleUrlState = () => {
 export const VehiclesView = () => {
   const router = useRouter();
   const { filters, update } = useVehicleUrlState();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, canWrite } = usePermissions();
   const canView = hasPermission(TenantPermission.VEHICLES_VIEW);
-  const canManage = hasPermission(TenantPermission.VEHICLES_MANAGE);
+  const canManage = canWrite(TenantPermission.VEHICLES_MANAGE);
   const { branch, branchId } = useActiveBranch();
 
   const list = useVehicles(filters, canView);

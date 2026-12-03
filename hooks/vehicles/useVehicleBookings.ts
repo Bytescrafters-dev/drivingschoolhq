@@ -1,6 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import {
+  useReadOnlySelect,
+  type ActionMask,
+} from "@/hooks/auth/useReadOnly";
+import {
   fetchBooking,
   fetchLoanTargets,
   fetchLoans,
@@ -11,6 +15,7 @@ import {
 } from "@/lib/api/vehicle-bookings";
 import { queryKeys } from "@/shared/constants/query-keys";
 import type {
+  AnyBooking,
   BookingKind,
   BookingListFilters,
   LoanListFilters,
@@ -82,10 +87,16 @@ export const useExternalVehicles = (search: string) => {
   });
 };
 
+const maskBooking = (booking: AnyBooking, mask: ActionMask) => mask(booking);
+
 /** One booking of any kind; disabled while `id` is null. */
-export const useBooking = (kind: BookingKind, id: string | null) =>
-  useQuery({
+export const useBooking = (kind: BookingKind, id: string | null) => {
+  // Read-only (suspended): no handover / return / edit / cancel.
+  const select = useReadOnlySelect(maskBooking);
+  return useQuery({
     queryKey: queryKeys.vehicles.booking(kind, id ?? ""),
     queryFn: () => fetchBooking(kind, id as string),
+    select,
     enabled: Boolean(id),
   });
+};

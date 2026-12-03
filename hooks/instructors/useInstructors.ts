@@ -1,13 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import {
+  useReadOnlySelect,
+  type ActionMask,
+} from "@/hooks/auth/useReadOnly";
+import {
   fetchInstructor,
   fetchInstructorCandidates,
   fetchInstructors,
   fetchMyInstructorProfile,
 } from "@/lib/api/instructors";
 import { queryKeys } from "@/shared/constants/query-keys";
-import type { InstructorProfileState } from "@/types/instructor";
+import type {
+  InstructorDetail,
+  InstructorList,
+  InstructorProfileState,
+} from "@/types/instructor";
+
+// Read-only mode (suspended school) switches the per-item action flags off.
+const maskList = (data: InstructorList, mask: ActionMask) =>
+  data.items.map(mask);
+const maskDetail = (detail: InstructorDetail, mask: ActionMask) => mask(detail);
 
 /** Instructors of the tab's active branch; refetches when the branch changes. */
 export const useInstructors = (
@@ -15,11 +28,12 @@ export const useInstructors = (
   enabled = true,
 ) => {
   const { branchId, isReady } = useActiveBranch();
+  const select = useReadOnlySelect(maskList);
   return useQuery({
     queryKey: queryKeys.instructors.list(branchId ?? "", status),
     queryFn: () => fetchInstructors(branchId as string, status),
     enabled: enabled && isReady,
-    select: (data) => data.items,
+    select,
   });
 };
 
@@ -37,17 +51,23 @@ export const useInstructorCandidates = (enabled: boolean) => {
 };
 
 /** One person's instructor view; 404 means no profile and not an INSTRUCTOR. */
-export const useInstructor = (userId: string | null) =>
-  useQuery({
+export const useInstructor = (userId: string | null) => {
+  const select = useReadOnlySelect(maskDetail);
+  return useQuery({
     queryKey: queryKeys.instructors.detail(userId ?? ""),
     queryFn: () => fetchInstructor(userId as string),
+    select,
     enabled: Boolean(userId),
   });
+};
 
 /** The signed-in user's own profile (SETUP_REQUIRED when none). */
-export const useMyInstructorProfile = (enabled = true) =>
-  useQuery({
+export const useMyInstructorProfile = (enabled = true) => {
+  const select = useReadOnlySelect(maskDetail);
+  return useQuery({
     queryKey: queryKeys.instructors.mine,
     queryFn: fetchMyInstructorProfile,
+    select,
     enabled,
   });
+};

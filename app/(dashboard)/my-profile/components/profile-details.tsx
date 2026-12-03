@@ -9,7 +9,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useReadOnly } from "@/hooks/auth/useReadOnly";
 import { useMe } from "@/hooks/my-profile/useProfile";
+import { formatLkPhone } from "@/lib/phone";
 import { roleLabel } from "@/shared/constants/roles";
 import { ProfileEditForm } from "./profile-edit-form";
 
@@ -22,6 +24,8 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 
 export const ProfileDetails = () => {
   const { data: me, isPending, isError, refetch, isFetching } = useMe();
+  // PATCH /tenant/me is blocked while the school is suspended.
+  const readOnly = useReadOnly();
 
   if (isPending) {
     return (
@@ -64,15 +68,29 @@ export const ProfileDetails = () => {
       <Card>
         <CardHeader>
           <CardTitle>Your details</CardTitle>
-          <CardDescription>Update your name and phone number.</CardDescription>
+          <CardDescription>
+            {readOnly
+              ? "Changes are blocked while your school's access is suspended."
+              : "Update your name and phone number."}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <ProfileEditForm
-            key={`${me.user.fullName}|${me.user.phone ?? ""}`}
-            fullName={me.user.fullName}
-            phone={me.user.phone}
-            phoneRequired={isOwner}
-          />
+          {readOnly ? (
+            <dl className="grid gap-3">
+              <Row label="Name" value={me.user.fullName} />
+              <Row
+                label="Phone"
+                value={me.user.phone ? formatLkPhone(me.user.phone) : "—"}
+              />
+            </dl>
+          ) : (
+            <ProfileEditForm
+              key={`${me.user.fullName}|${me.user.phone ?? ""}`}
+              fullName={me.user.fullName}
+              phone={me.user.phone}
+              phoneRequired={isOwner}
+            />
+          )}
         </CardContent>
       </Card>
       <Card>

@@ -8,6 +8,8 @@ const MESSAGES: Record<string, string> = {
   CURRENT_PASSWORD_INCORRECT: "Your current password is incorrect.",
   PASSWORD_REUSED: "Choose a password different from your current one.",
   TENANT_PERMISSION_DENIED: "You don't have permission to do this.",
+  TENANT_SUSPENDED:
+    "Your school's access is suspended. You can view your data, but changes are blocked.",
   SESSION_EXPIRED: "Your session has expired. Please log in again.",
   BRANCH_NOT_FOUND: "This branch doesn't exist or you can't access it.",
   BRANCH_NAME_TAKEN: "A branch with this name already exists.",
@@ -96,6 +98,18 @@ const MESSAGES: Record<string, string> = {
   CONCURRENT_UPDATE: "Someone else just changed this — please try again.",
   RENTAL_AMOUNT_TOO_LARGE:
     "The rate gives an amount too large to store. Check the km, or enter the final amount.",
+  CUSTOMER_IDENTITY_REQUIRED: "Enter a NIC or a passport number.",
+  PASSPORT_COUNTRY_REQUIRED: "Choose the passport's country.",
+  INVALID_CUSTOMER_IDENTITY: "Enter the full NIC or passport number.",
+  INVALID_DATE_OF_BIRTH: "Enter a valid date of birth (not in the future).",
+  DUPLICATE_DRIVING_CONDITION: "Each driving condition can be added once.",
+  INVALID_CUSTOMER_FILTER: "That filter combination isn't supported.",
+  CUSTOMER_NOT_FOUND: "Customer not found.",
+  CUSTOMER_NIC_ALREADY_EXISTS: "This NIC is already registered.",
+  CUSTOMER_PASSPORT_ALREADY_EXISTS: "This passport is already registered.",
+  CUSTOMER_INACTIVE: "This customer is inactive. Reactivate them to make changes.",
+  CUSTOMER_ALREADY_INACTIVE: "This customer is already inactive.",
+  CUSTOMER_NOT_INACTIVE: "This customer is already active.",
   BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",
@@ -132,6 +146,7 @@ const GLOBALLY_HANDLED_CODES = new Set([
   "PASSWORD_CHANGE_REQUIRED",
   "TENANT_PERMISSION_DENIED",
   "BRANCH_ACCESS_DENIED",
+  "TENANT_SUSPENDED",
 ]);
 
 export const isGloballyHandledError = (error: unknown): boolean => {

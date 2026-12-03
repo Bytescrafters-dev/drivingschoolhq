@@ -53,9 +53,9 @@ export const InstructorsView = () => {
   );
 
   const { data: me } = useMe();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, canWrite } = usePermissions();
   const canView = hasPermission(TenantPermission.INSTRUCTORS_VIEW);
-  const canManage = hasPermission(TenantPermission.INSTRUCTORS_MANAGE);
+  const canManage = canWrite(TenantPermission.INSTRUCTORS_MANAGE);
   const { branch } = useActiveBranch();
 
   const list = useInstructors(status, canView);

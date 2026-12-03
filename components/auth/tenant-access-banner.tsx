@@ -6,18 +6,21 @@ import { useMe } from "@/hooks/my-profile/useProfile";
 
 const COPY = {
   GRACE_PERIOD: {
-    title: "Subscription in grace period",
+    title: "Payment due",
     description:
-      "Your school's subscription needs attention. Ask your school owner to contact DrivingSchoolHQ support to avoid interruption.",
+      "Your school's subscription payment is due. Everything still works. Ask your school owner to contact Driving School HQ support to avoid interruption.",
   },
   SUSPENDED: {
-    title: "Account suspended",
+    title: "Access suspended — read-only",
     description:
-      "Your school's account is suspended and some actions may be unavailable. Ask your school owner to contact DrivingSchoolHQ support.",
+      "Your school's access is suspended. You can view your data, but changes are blocked. Contact Driving School HQ support.",
   },
 } as const;
 
-/** Banner for tenants whose access is restricted. Suspended tenants can still sign in. */
+/**
+ * Banner for restricted access. Suspended schools can still sign in and read;
+ * the app hides changes (read-only mode). Shown on every dashboard page.
+ */
 export const TenantAccessBanner = () => {
   const { data: me } = useMe();
   const status = me?.tenant.accessStatus;

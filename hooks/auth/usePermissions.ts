@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useReadOnly } from "@/hooks/auth/useReadOnly";
 import { useMe } from "@/hooks/my-profile/useProfile";
 import type { TenantPermission } from "@/shared/constants/permissions";
 import type { TenantRole } from "@/types/auth";
@@ -19,10 +20,19 @@ export const usePermissions = () => {
     [permissions],
   );
 
+  // Suspended schools are read-only: reads keep their permissions, but
+  // actions (create/edit/manage buttons) must use `canWrite`.
+  const readOnly = useReadOnly();
+  const canWrite = useCallback(
+    (permission: TenantPermission) =>
+      !readOnly && (permissions?.includes(permission) ?? false),
+    [permissions, readOnly],
+  );
+
   const hasRole = useCallback(
     (...roles: TenantRole[]) => (role ? roles.includes(role) : false),
     [role],
   );
 
-  return { hasPermission, hasRole, isLoading };
+  return { hasPermission, canWrite, readOnly, hasRole, isLoading };
 };

@@ -113,7 +113,7 @@ export const BranchProfileView = ({ branchId }: { branchId: string }) => {
   const branch = useBranch(branchId);
   const profile = useBranchProfile(branchId);
   const classes = useVehicleClasses();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, canWrite } = usePermissions();
   const setClasses = useSetOfferedClasses(branchId);
 
   const [dialog, setDialog] = useState<LicenceDialogMode | null>(null);
@@ -171,7 +171,8 @@ export const BranchProfileView = ({ branchId }: { branchId: string }) => {
 
   const isOpen = branch.data.status === "ACTIVE";
   const canManage = hasPermission(TenantPermission.BRANCHES_MANAGE);
-  const canEdit = canManage && isOpen;
+  // Not while the school is suspended (the banner explains why).
+  const canEdit = canWrite(TenantPermission.BRANCHES_MANAGE) && isOpen;
 
   const editClasses = () => {
     setEditingClasses(true);

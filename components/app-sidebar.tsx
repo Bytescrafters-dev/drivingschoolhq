@@ -5,6 +5,7 @@ import {
   IconCar,
   IconDashboard,
   IconSteeringWheel,
+  IconUsers,
 } from "@tabler/icons-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -23,6 +24,8 @@ import { useMe } from "@/hooks/my-profile/useProfile";
 import { usePermissions } from "@/hooks/auth/usePermissions";
 import { TenantPermission } from "@/shared/constants/permissions";
 import {
+  CUSTOMERS,
+  CUSTOMERS_CREATE,
   DASHBOARD,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
@@ -35,9 +38,14 @@ import {
 // Central dashboard navigation. Add Administration / Customers sections here
 // as those features are implemented. Permission-gated items are UX only.
 const buildNav = ({
+  canViewCustomers,
+  canRegisterCustomers,
   canViewInstructors,
   canViewVehicles,
 }: {
+  canViewCustomers: boolean;
+  /** Also false while the school is suspended (read-only). */
+  canRegisterCustomers: boolean;
   canViewInstructors: boolean;
   canViewVehicles: boolean;
 }) => [
@@ -48,6 +56,23 @@ const buildNav = ({
     collapsible: false,
     items: [],
   },
+  // Licence applications will join this group later.
+  ...(canViewCustomers
+    ? [
+        {
+          title: "Customers",
+          url: CUSTOMERS,
+          icon: IconUsers,
+          collapsible: true,
+          items: [
+            ...(canRegisterCustomers
+              ? [{ title: "Register customer", url: CUSTOMERS_CREATE }]
+              : []),
+            { title: "View Customers", url: CUSTOMERS },
+          ],
+        },
+      ]
+    : []),
   {
     title: "Instructors",
     url: INSTRUCTORS,
@@ -81,8 +106,10 @@ const buildNav = ({
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: me } = useMe();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, canWrite } = usePermissions();
   const navMain = buildNav({
+    canViewCustomers: hasPermission(TenantPermission.CUSTOMERS_VIEW),
+    canRegisterCustomers: canWrite(TenantPermission.CUSTOMERS_MANAGE),
     canViewInstructors: hasPermission(TenantPermission.INSTRUCTORS_VIEW),
     canViewVehicles: hasPermission(TenantPermission.VEHICLES_VIEW),
   });

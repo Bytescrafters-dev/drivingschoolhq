@@ -93,8 +93,10 @@ const useStaffUrlState = () => {
 };
 
 export const StaffView = () => {
-  const { hasPermission } = usePermissions();
+  const { hasPermission, canWrite } = usePermissions();
+  // Viewing needs the permission; changes are also blocked while suspended.
   const canManageStaff = hasPermission(TenantPermission.STAFF_MANAGE);
+  const canAddStaff = canWrite(TenantPermission.STAFF_MANAGE);
   const { data: me } = useMe();
   const { state, update } = useStaffUrlState();
 
@@ -158,10 +160,12 @@ export const StaffView = () => {
         title="Staff"
         description="People who can sign in to your school's dashboard."
         actions={
-          <Button onClick={() => setAddOpen(true)}>
-            <UserPlusIcon />
-            Add staff
-          </Button>
+          canAddStaff && (
+            <Button onClick={() => setAddOpen(true)}>
+              <UserPlusIcon />
+              Add staff
+            </Button>
+          )
         }
       />
 

@@ -16,6 +16,8 @@ import {
   VEHICLE_LOANS,
   VEHICLE_RENTALS_IN,
   VEHICLE_RENTALS_OUT,
+  CUSTOMERS,
+  CUSTOMERS_CREATE,
 } from "@/shared/constants/pageUrls";
 
 const resolvePageHeader = (pathname: string) => {
@@ -23,6 +25,11 @@ const resolvePageHeader = (pathname: string) => {
     return pathname.endsWith("/profile") ? "Branch profile" : "Branches";
   }
   if (pathname.startsWith(SETTINGS_STAFF)) return "Staff";
+  if (pathname === CUSTOMERS) return "Customers";
+  if (pathname === CUSTOMERS_CREATE) return "Register customer";
+  if (pathname.startsWith(`${CUSTOMERS}/update/`)) return "Edit customer";
+  // Never the customer's name or identity (privacy): just "Customer".
+  if (pathname.startsWith(`${CUSTOMERS}/`)) return "Customer";
   if (pathname === MY_INSTRUCTOR_PROFILE) return "My instructor profile";
   if (pathname === INSTRUCTORS) return "Instructors";
   if (pathname.startsWith(`${INSTRUCTORS}/`)) return "Instructor";

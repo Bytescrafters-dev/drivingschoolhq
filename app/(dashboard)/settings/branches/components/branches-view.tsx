@@ -68,8 +68,11 @@ export const BranchesView = () => {
   );
 
   const { data: me } = useMe();
-  const { hasPermission } = usePermissions();
-  const canManage = hasPermission(TenantPermission.BRANCHES_MANAGE);
+  const { hasPermission, canWrite } = usePermissions();
+  // Role allows managing branches (the note) vs. may change them right now
+  // (not while the school is suspended).
+  const hasManageRole = hasPermission(TenantPermission.BRANCHES_MANAGE);
+  const canManage = canWrite(TenantPermission.BRANCHES_MANAGE);
   const {
     branchId: activeBranchId,
     branches: workable,
@@ -158,7 +161,7 @@ export const BranchesView = () => {
         }
       />
 
-      {!canManage && (
+      {!hasManageRole && (
         <p className="text-muted-foreground flex items-center gap-2 text-sm">
           <InfoIcon className="size-4 shrink-0" aria-hidden />
           Ask your school owner or admin to add or change branches.

@@ -9,6 +9,8 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code?: string,
+    /** Extra error data, e.g. the existing customer on a duplicate identity. */
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -27,7 +29,9 @@ export const readJsonBody = async (res: Response): Promise<unknown> => {
 
 /** Builds an `ApiError` from a backend `{ statusCode, code, message }` body. */
 export const parseApiError = (res: Response, data: unknown): ApiError => {
-  const body = data as { message?: unknown; code?: unknown } | undefined;
+  const body = data as
+    | { message?: unknown; code?: unknown; details?: unknown }
+    | undefined;
   const raw = body?.message;
   const message = Array.isArray(raw)
     ? raw.join(", ")
@@ -35,7 +39,7 @@ export const parseApiError = (res: Response, data: unknown): ApiError => {
       ? raw
       : "Something went wrong";
   const code = typeof body?.code === "string" ? body.code : undefined;
-  return new ApiError(message, res.status, code);
+  return new ApiError(message, res.status, code, body?.details);
 };
 
 const currentPath = () =>
