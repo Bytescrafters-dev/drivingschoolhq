@@ -1,5 +1,6 @@
 import type { InstructorProfileState } from "@/types/instructor";
 import type { CustomerListFilters } from "@/types/customer";
+import type { ApplicationListFilters } from "@/types/licence-application";
 import type { StaffListFilters } from "@/types/staff";
 import type { MaintenanceFilters, VehicleListFilters } from "@/types/vehicle";
 import type {
@@ -47,6 +48,23 @@ export const queryKeys = {
       ["customers", "lookup", identity, passportCountry] as const,
     /** Keyed by the photo's fileId: a new photo means a new link. */
     photo: (fileId: string) => ["customers", "photo", fileId] as const,
+  },
+  applications: {
+    all: ["applications"] as const,
+    types: ["applications", "types"] as const,
+    /** Branch-scoped: availability depends on the working branch. */
+    options: (branchId: string, typeId: string) =>
+      ["applications", "options", branchId, typeId] as const,
+    /** Branch-scoped. */
+    list: (branchId: string, filters: ApplicationListFilters) =>
+      ["applications", "list", branchId, filters] as const,
+    detail: (id: string) => ["applications", "detail", id] as const,
+    /** The pinned configuration never changes. */
+    configuration: (id: string) => ["applications", "configuration", id] as const,
+    photo: (applicationId: string, fileId: string) =>
+      ["applications", "photo", applicationId, fileId] as const,
+    customer: (customerId: string) =>
+      ["applications", "customer", customerId] as const,
   },
   vehicles: {
     all: ["vehicles"] as const,

@@ -123,6 +123,28 @@ const MESSAGES: Record<string, string> = {
   FILE_STORAGE_UNAVAILABLE: "Photo storage is temporarily unavailable. Try again.",
   STORAGE_UPLOAD_FAILED:
     "The photo couldn't be uploaded. Check your connection and try again.",
+  APPLICATION_TYPE_NOT_AVAILABLE:
+    "This application type is no longer offered. Choose another type.",
+  APPLICATION_TYPE_VERSION_STALE:
+    "Requirements were updated — please review them and save again.",
+  VEHICLE_CLASS_NOT_ALLOWED_FOR_APPLICATION_TYPE:
+    "A chosen class isn't allowed for this application type.",
+  VEHICLE_CLASS_NOT_OFFERED_BY_BRANCH: "This branch doesn't offer a chosen class.",
+  DUPLICATE_VEHICLE_CLASS: "Each class can be chosen once.",
+  VEHICLE_CLASS_REQUIRED: "Choose at least one class.",
+  EXISTING_LICENCE_NOT_APPLICABLE: "This application type doesn't record an existing licence.",
+  INVALID_EXISTING_LICENCE:
+    "Check the existing licence dates: none in the future, expiry after issue, each class once.",
+  CUSTOMER_HAS_OPEN_APPLICATION:
+    "This customer already has an open application in another branch.",
+  APPLICATION_NOT_FOUND: "Application not found.",
+  INVALID_APPLICATION_TRANSITION:
+    "This application has changed status. It has been reloaded.",
+  DMT_APPLICATION_DATE_IN_FUTURE: "The DMT date can't be in the future.",
+  REASON_REQUIRED: "Give a reason.",
+  APPLICANT_PHOTO_NOT_SET: "This application has no applicant photo.",
+  BRANCH_HAS_OPEN_APPLICATIONS:
+    "Cancel or abandon this branch's open licence applications first.",
   BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",

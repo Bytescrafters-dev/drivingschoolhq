@@ -23,3 +23,7 @@ export const customerDetail = (id: string) =>
   `${CUSTOMERS}/${encodeURIComponent(id)}`;
 export const customerUpdate = (id: string) =>
   `${CUSTOMERS}/update/${encodeURIComponent(id)}`;
+export const LICENCE_APPLICATIONS = "/licence-applications";
+export const LICENCE_APPLICATIONS_CREATE = "/licence-applications/create";
+export const applicationDetail = (id: string) =>
+  `${LICENCE_APPLICATIONS}/${encodeURIComponent(id)}`;

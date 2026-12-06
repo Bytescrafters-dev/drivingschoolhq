@@ -18,6 +18,8 @@ import {
   VEHICLE_RENTALS_OUT,
   CUSTOMERS,
   CUSTOMERS_CREATE,
+  LICENCE_APPLICATIONS,
+  LICENCE_APPLICATIONS_CREATE,
 } from "@/shared/constants/pageUrls";
 
 const resolvePageHeader = (pathname: string) => {
@@ -25,6 +27,10 @@ const resolvePageHeader = (pathname: string) => {
     return pathname.endsWith("/profile") ? "Branch profile" : "Branches";
   }
   if (pathname.startsWith(SETTINGS_STAFF)) return "Staff";
+  if (pathname === LICENCE_APPLICATIONS) return "Licence applications";
+  if (pathname === LICENCE_APPLICATIONS_CREATE) return "New application";
+  // Never the applicant's name or identity (privacy).
+  if (pathname.startsWith(`${LICENCE_APPLICATIONS}/`)) return "Licence application";
   if (pathname === CUSTOMERS) return "Customers";
   if (pathname === CUSTOMERS_CREATE) return "Register customer";
   if (pathname.startsWith(`${CUSTOMERS}/update/`)) return "Edit customer";

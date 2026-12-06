@@ -55,8 +55,8 @@ import { TenantPermission } from "@/shared/constants/permissions";
 import {
   CustomerStatusBadge,
   SpecialAssessmentBadge,
-} from "./customer-badges";
-import { CustomerAvatar } from "./customer-photo";
+} from "@/components/customers/customer-badges";
+import { CustomerAvatar } from "@/components/customers/customer-photo";
 import { CustomerPhotoDialog } from "./customer-photo-dialog";
 import { DeactivateCustomerDialog } from "./deactivate-customer-dialog";
 import { DrivingConditionsDialog } from "./driving-conditions-dialog";

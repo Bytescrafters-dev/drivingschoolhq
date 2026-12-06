@@ -38,7 +38,7 @@ import {
   CustomerIdentity,
   CustomerStatusBadge,
   SpecialAssessmentBadge,
-} from "./customer-badges";
+} from "@/components/customers/customer-badges";
 import {
   CustomerFormView,
   applyCustomerFieldError,
@@ -46,7 +46,7 @@ import {
   normalizePassport,
   toCreateInput,
 } from "./customer-form";
-import { CustomerAvatar } from "./customer-photo";
+import { CustomerAvatar } from "@/components/customers/customer-photo";
 import { showCustomerWarnings } from "./customer-warnings";
 import { PhotoPicker, type PickedPhoto } from "./photo-picker";
 

@@ -23,7 +23,7 @@ import {
   CustomerIdentity,
   CustomerStatusBadge,
   SpecialAssessmentBadge,
-} from "./customer-badges";
+} from "@/components/customers/customer-badges";
 
 const HEADERS = ["Customer no.", "Name", "NIC / passport", "Phone", "Registered at", "Status"];
 

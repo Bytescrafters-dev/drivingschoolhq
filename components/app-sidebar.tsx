@@ -26,6 +26,8 @@ import { TenantPermission } from "@/shared/constants/permissions";
 import {
   CUSTOMERS,
   CUSTOMERS_CREATE,
+  LICENCE_APPLICATIONS,
+  LICENCE_APPLICATIONS_CREATE,
   DASHBOARD,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
@@ -40,12 +42,17 @@ import {
 const buildNav = ({
   canViewCustomers,
   canRegisterCustomers,
+  canViewApplications,
+  canCreateApplications,
   canViewInstructors,
   canViewVehicles,
 }: {
   canViewCustomers: boolean;
   /** Also false while the school is suspended (read-only). */
   canRegisterCustomers: boolean;
+  canViewApplications: boolean;
+  /** Also false while the school is suspended (read-only). */
+  canCreateApplications: boolean;
   canViewInstructors: boolean;
   canViewVehicles: boolean;
 }) => [
@@ -56,8 +63,8 @@ const buildNav = ({
     collapsible: false,
     items: [],
   },
-  // Licence applications will join this group later.
-  ...(canViewCustomers
+  // Customers and their licence applications.
+  ...(canViewCustomers || canViewApplications
     ? [
         {
           title: "Customers",
@@ -68,7 +75,15 @@ const buildNav = ({
             ...(canRegisterCustomers
               ? [{ title: "Register customer", url: CUSTOMERS_CREATE }]
               : []),
-            { title: "View Customers", url: CUSTOMERS },
+            ...(canViewCustomers
+              ? [{ title: "View Customers", url: CUSTOMERS }]
+              : []),
+            ...(canCreateApplications
+              ? [{ title: "New application", url: LICENCE_APPLICATIONS_CREATE }]
+              : []),
+            ...(canViewApplications
+              ? [{ title: "View applications", url: LICENCE_APPLICATIONS }]
+              : []),
           ],
         },
       ]
@@ -110,6 +125,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const navMain = buildNav({
     canViewCustomers: hasPermission(TenantPermission.CUSTOMERS_VIEW),
     canRegisterCustomers: canWrite(TenantPermission.CUSTOMERS_MANAGE),
+    canViewApplications: hasPermission(TenantPermission.APPLICATIONS_VIEW),
+    canCreateApplications: canWrite(TenantPermission.APPLICATIONS_MANAGE),
     canViewInstructors: hasPermission(TenantPermission.INSTRUCTORS_VIEW),
     canViewVehicles: hasPermission(TenantPermission.VEHICLES_VIEW),
   });
