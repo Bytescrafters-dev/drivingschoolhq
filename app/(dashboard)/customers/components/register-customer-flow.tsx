@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, SearchIcon, UserCheckIcon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeftIcon, FilePlusIcon, SearchIcon, UserCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +30,9 @@ import {
 import { formatCustomerPhone } from "@/lib/customers";
 import {
   CUSTOMERS,
+  LICENCE_APPLICATIONS_CREATE,
+  REGISTER_NEXT_APPLICATION,
+  applicationCreateFor,
   customerDetail,
 } from "@/shared/constants/pageUrls";
 import { TenantPermission } from "@/shared/constants/permissions";
@@ -72,7 +75,14 @@ const prefillFrom = (lookup: CustomerLookup, country: string): Prefill =>
         passportCountry: country || undefined,
       };
 
-const LookupStep = ({ onContinue }: { onContinue: (prefill: Prefill) => void }) => {
+const LookupStep = ({
+  onContinue,
+  forApplication,
+}: {
+  onContinue: (prefill: Prefill) => void;
+  /** Started from a new application: offer to continue with an existing match. */
+  forApplication: boolean;
+}) => {
   const [identity, setIdentity] = useState("");
   const [country, setCountry] = useState("");
   const [submitted, setSubmitted] = useState<{ identity: string; country: string } | null>(
@@ -170,8 +180,8 @@ const LookupStep = ({ onContinue }: { onContinue: (prefill: Prefill) => void }) 
             </CardHeader>
             <CardContent className="grid gap-2">
               {matches.map((m) => (
+                <div key={m.id} className="grid gap-2">
                 <Link
-                  key={m.id}
                   href={customerDetail(m.id)}
                   className="hover:bg-accent/50 flex items-start gap-3 rounded-lg border p-3 transition-colors"
                 >
@@ -198,6 +208,15 @@ const LookupStep = ({ onContinue }: { onContinue: (prefill: Prefill) => void }) 
                   </span>
                   </span>
                 </Link>
+                {forApplication && m.status === "ACTIVE" && (
+                  <Button asChild size="sm" className="justify-self-start">
+                    <Link href={applicationCreateFor(m.id)}>
+                      <FilePlusIcon />
+                      Start application for {m.customerNumber}
+                    </Link>
+                  </Button>
+                )}
+                </div>
               ))}
             </CardContent>
           </Card>
@@ -231,6 +250,9 @@ const LookupStep = ({ onContinue }: { onContinue: (prefill: Prefill) => void }) 
 
 export const RegisterCustomerFlow = () => {
   const router = useRouter();
+  // Only this fixed value is honoured, so `next` can't redirect anywhere else.
+  const forApplication =
+    useSearchParams().get("next") === REGISTER_NEXT_APPLICATION;
   const { canWrite } = usePermissions();
   const { branch } = useActiveBranch();
   const create = useCreateCustomer();
@@ -245,7 +267,9 @@ export const RegisterCustomerFlow = () => {
     );
   }
 
-  if (!prefill) return <LookupStep onContinue={setPrefill} />;
+  if (!prefill) {
+    return <LookupStep onContinue={setPrefill} forApplication={forApplication} />;
+  }
 
   return (
     <CustomerFormView
@@ -267,13 +291,16 @@ export const RegisterCustomerFlow = () => {
             ? "Saving photo…"
             : "Register customer"
       }
-      onCancel={() => router.push(CUSTOMERS)}
+      onCancel={() =>
+        router.push(forApplication ? LICENCE_APPLICATIONS_CREATE : CUSTOMERS)
+      }
       header={
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-muted-foreground text-sm">
               Registering at <span className="text-foreground font-medium">{branch?.name}</span>{" "}
               (your working branch). Any branch can serve this customer.
+              {forApplication && " After saving, you'll continue the licence application."}
             </p>
             <Button type="button" variant="ghost" size="sm" onClick={() => setPrefill(null)}>
               <ArrowLeftIcon />
@@ -318,7 +345,11 @@ export const RegisterCustomerFlow = () => {
               });
             }
           }
-          router.push(customerDetail(customer.id));
+          router.push(
+            forApplication
+              ? applicationCreateFor(customer.id)
+              : customerDetail(customer.id),
+          );
         } catch (error) {
           applyCustomerFieldError(form, error);
           // Anything else shows in the form's alert (via `error`).

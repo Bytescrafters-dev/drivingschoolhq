@@ -49,7 +49,7 @@ export const WhatYouNeedPanel = ({ config }: { config: ApplicationConfiguration 
   const documents = [...config.documentRequirements].sort((a, b) => a.sortOrder - b.sortOrder);
   const stages = [...config.stageRequirements].sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <Card>
+    <Card className="wrap-anywhere">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ListChecksIcon className="size-4" aria-hidden />
@@ -111,7 +111,7 @@ export const GuidelinesPanel = ({
 }) => {
   const rules = rulesForClasses(config.eligibilityRules, selectedCodes);
   return (
-    <Card>
+    <Card className="wrap-anywhere">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <InfoIcon className="size-4" aria-hidden />

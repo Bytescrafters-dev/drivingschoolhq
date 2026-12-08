@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCustomers } from "@/hooks/customers/useCustomers";
 import { formatCustomerPhone } from "@/lib/customers";
-import { CUSTOMERS_CREATE } from "@/shared/constants/pageUrls";
+import { usePermissions } from "@/hooks/auth/usePermissions";
+import { CUSTOMERS_CREATE_FOR_APPLICATION } from "@/shared/constants/pageUrls";
+import { TenantPermission } from "@/shared/constants/permissions";
 import type { CustomerSummary } from "@/types/customer";
 import { CustomerAvatar } from "@/components/customers/customer-photo";
 import {
@@ -24,6 +26,8 @@ export const CustomerPicker = ({
 }: {
   onPick: (customer: CustomerSummary) => void;
 }) => {
+  const { canWrite } = usePermissions();
+  const canRegister = canWrite(TenantPermission.CUSTOMERS_MANAGE);
   const [text, setText] = useState("");
   const [search] = useDebounce(text.trim(), 300);
   const searching = search.length >= 2;
@@ -110,15 +114,18 @@ export const CustomerPicker = ({
           </ul>
         ))}
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Not registered yet?</span>
-        <Button asChild variant="outline" size="sm">
-          <Link href={CUSTOMERS_CREATE}>
-            <UserPlusIcon />
-            Register customer
-          </Link>
-        </Button>
-      </div>
+      {canRegister && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Not registered yet?</span>
+          {/* Comes back here with the new customer chosen. */}
+          <Button asChild variant="outline" size="sm">
+            <Link href={CUSTOMERS_CREATE_FOR_APPLICATION}>
+              <UserPlusIcon />
+              Register customer
+            </Link>
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

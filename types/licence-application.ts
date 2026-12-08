@@ -163,6 +163,8 @@ export type Application = {
   scanIdentifier: string;
   status: ApplicationStatus;
   revision: number;
+  /** Stale-check token for class amendments and closing (send it back). */
+  financialSequence: number;
   dmtApplicationDate: string | null;
   activatedAt: string | null;
   finalizedAt: string | null;
@@ -178,7 +180,9 @@ export type Application = {
   vehicleClasses: {
     id: string;
     vehicleClass: ClassRef;
-    status: "ACTIVE" | "CANCELLED" | "COMPLETED";
+    /** WITHDRAWN classes stay listed (struck through). */
+    status: ApplicationClassStatus;
+    withdrawnAt: string | null;
   }[];
   applicantSnapshot: ApplicantSnapshot;
   existingLicence: ExistingLicence | null;
@@ -194,9 +198,95 @@ export type ApplicationWarning = {
   vehicleClassCodes: string[];
 };
 
+export type ApplicationClassStatus = "ACTIVE" | "WITHDRAWN" | "COMPLETED";
+
+// ── Finances (9C) ──────────────────────────────────────────────────────────
+// Money is an LKR decimal string ("25000.00"): display it, never do float maths.
+
+export type Settlement =
+  | "UNINITIALIZED"
+  | "UNPAID"
+  | "PARTIALLY_PAID"
+  | "SETTLED"
+  | "CREDIT_DUE";
+
+export type FinancialSummary = {
+  currency: "LKR";
+  financialSequence: number;
+  settlement: Settlement;
+  /** Revision 1 (null until a price is agreed). */
+  originalPrice: string | null;
+  /** The current price. */
+  agreedPrice: string | null;
+  receipts: string;
+  refunds: string;
+  netCollected: string;
+  waived: string;
+  /** Still to collect (≥ 0). */
+  outstanding: string;
+  /** Owed back to the customer (≥ 0). */
+  credit: string;
+  hasWaiver: boolean;
+};
+
+export type PaymentMethod = "CASH" | "BANK_TRANSFER" | "CARD" | "CHEQUE" | "OTHER";
+
+export type LedgerEntry = {
+  id: string;
+  type: "PAYMENT" | "REFUND" | "WAIVER" | "REVERSAL";
+  amount: string;
+  reversesEntryId: string | null;
+  method: PaymentMethod | null;
+  occurredAt: string;
+  recordedAt: string;
+  recordedBy: PersonRef;
+  /** PAYMENT only, e.g. RCPT-000001. */
+  receiptNumber: string | null;
+  referenceNumber: string | null;
+  reason: string | null;
+  notes: string | null;
+};
+
+export type PackagePriceInput = { amount: string; notes?: string };
+
+export type AdvancePaymentInput = {
+  amount: string;
+  method: PaymentMethod;
+  /** ISO date-time; never in the future. */
+  receivedAt: string;
+  referenceNumber?: string;
+  notes?: string;
+};
+
+export type FinancialDisposition =
+  | "KEEP_RECEIVABLE"
+  | "WAIVE_OUTSTANDING"
+  | "CREDIT_REFUND_PENDING";
+
+export type CloseApplicationInput = {
+  reason: string;
+  expectedFinancialSequence?: number;
+  financialDisposition?: FinancialDisposition;
+  financialReason?: string;
+};
+
+export type ClassAmendmentInput = {
+  expectedFinancialSequence: number;
+  add: string[];
+  withdraw: string[];
+  reason: string;
+  customerRequestNotes?: string;
+  /** The price is confirmed every time: a new total, or unchanged. */
+  price: { newAmount: string; notes?: string } | { unchanged: true };
+};
+
 export type ApplicationResponse = {
   application: Application;
   warnings: ApplicationWarning[];
+  /** Absent without APPLICATION_FINANCE_VIEW. */
+  financialSummary?: FinancialSummary;
+  /** Create only: the advance's ledger entry (null when nothing was paid). */
+  advancePayment?: LedgerEntry | null;
 };
 
 export type ApplicationSummary = {
@@ -228,17 +318,21 @@ export type ExistingLicenceInput = {
 };
 
 export type CreateApplicationInput = {
+  /** Generated when the form opens; the same one on retry. */
+  requestId: string;
   customerId: string;
   applicationTypeId: string;
   /** options.id: detects a configuration published while the form was open. */
   expectedVersionId: string;
   vehicleClassCodes: string[];
   existingLicence?: ExistingLicenceInput;
+  packagePrice: PackagePriceInput;
+  /** Omitted when nothing was paid (never 0). */
+  advancePayment?: AdvancePaymentInput;
 };
 
-/** Changed fields only; `existingLicence: null` removes it. */
+/** `existingLicence: null` removes it. Classes change via class amendments. */
 export type UpdateApplicationInput = {
-  vehicleClassCodes?: string[];
   existingLicence?: ExistingLicenceInput | null;
 };
 

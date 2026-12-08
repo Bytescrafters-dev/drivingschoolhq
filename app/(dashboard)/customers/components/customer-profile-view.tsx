@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import {
   ArchiveIcon,
   CameraIcon,
-  FileTextIcon,
   InfoIcon,
   PencilIcon,
   RotateCcwIcon,
@@ -57,6 +56,7 @@ import {
   SpecialAssessmentBadge,
 } from "@/components/customers/customer-badges";
 import { CustomerAvatar } from "@/components/customers/customer-photo";
+import { CustomerApplicationsCard } from "./customer-applications-card";
 import { CustomerPhotoDialog } from "./customer-photo-dialog";
 import { DeactivateCustomerDialog } from "./deactivate-customer-dialog";
 import { DrivingConditionsDialog } from "./driving-conditions-dialog";
@@ -91,6 +91,7 @@ const orDash = (value: ReactNode) =>
 export const CustomerProfileView = ({ customerId }: { customerId: string }) => {
   const { hasPermission, canWrite } = usePermissions();
   const canView = hasPermission(TenantPermission.CUSTOMERS_VIEW);
+  const canViewApplications = hasPermission(TenantPermission.APPLICATIONS_VIEW);
   const query = useCustomer(canView ? customerId : null);
   const reactivate = useReactivateCustomer(customerId);
   const [dialog, setDialog] = useState<
@@ -359,18 +360,9 @@ export const CustomerProfileView = ({ customerId }: { customerId: string }) => {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileTextIcon className="size-4" aria-hidden />
-              Licence applications
-            </CardTitle>
-            <CardDescription>
-              Applications for this customer will appear here once licence
-              applications are available.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        {canViewApplications && (
+          <CustomerApplicationsCard customerId={c.id} active={active} />
+        )}
       </div>
 
       <DrivingConditionsDialog

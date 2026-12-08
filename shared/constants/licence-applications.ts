@@ -4,8 +4,33 @@ import type {
   ApplicationStatusFilter,
   ClassUnavailableReason,
   EvaluationPoint,
+  FinancialDisposition,
+  PaymentMethod,
+  Settlement,
   StageApplicability,
 } from "@/types/licence-application";
+
+export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
+  { value: "CASH", label: "Cash" },
+  { value: "BANK_TRANSFER", label: "Bank transfer" },
+  { value: "CARD", label: "Card" },
+  { value: "CHEQUE", label: "Cheque" },
+  { value: "OTHER", label: "Other" },
+];
+
+export const SETTLEMENT_LABELS: Record<Settlement, string> = {
+  UNINITIALIZED: "No price agreed",
+  UNPAID: "Unpaid",
+  PARTIALLY_PAID: "Part paid",
+  SETTLED: "Settled",
+  CREDIT_DUE: "Refund due",
+};
+
+export const DISPOSITION_LABELS: Record<FinancialDisposition, string> = {
+  KEEP_RECEIVABLE: "Keep as owed",
+  WAIVE_OUTSTANDING: "Waive",
+  CREDIT_REFUND_PENDING: "Refund later",
+};
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   DRAFT: "Draft",

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   Breadcrumb,
@@ -25,7 +26,10 @@ const RegisterCustomerPage = () => (
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-    <RegisterCustomerFlow />
+    {/* Reads `?next=` from the URL. */}
+    <Suspense>
+      <RegisterCustomerFlow />
+    </Suspense>
   </div>
 );
 

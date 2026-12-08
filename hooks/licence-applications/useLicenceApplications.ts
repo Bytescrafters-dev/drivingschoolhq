@@ -9,6 +9,7 @@ import {
   fetchApplicationTypes,
   fetchApplications,
   fetchCustomerApplications,
+  fetchFinancialSummary,
 } from "@/lib/api/licence-applications";
 import { linkStaleTime } from "@/lib/customers";
 import { queryKeys } from "@/shared/constants/query-keys";
@@ -84,6 +85,15 @@ export const useApplicantPhotoLink = (applicationId: string, fileId: string | nu
   });
 
 /** The customer's applications in branches you can access, newest first. */
+/** Fresh every time (the close dialog decides on it). */
+export const useFinancialSummary = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.applications.finance(id),
+    queryFn: () => fetchFinancialSummary(id),
+    enabled,
+    staleTime: 0,
+  });
+
 export const useCustomerApplications = (customerId: string | null) =>
   useQuery({
     queryKey: queryKeys.applications.customer(customerId ?? ""),

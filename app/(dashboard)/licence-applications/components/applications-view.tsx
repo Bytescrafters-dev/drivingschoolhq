@@ -55,7 +55,7 @@ import type {
   ApplicationStatusFilter,
   ApplicationSummary,
 } from "@/types/licence-application";
-import { ApplicationStatusBadge, ClassCodes } from "./application-badges";
+import { ApplicationStatusBadge, ClassCodes } from "@/components/licence-applications/application-badges";
 
 const ALL = "all";
 const SORTS: ApplicationSort[] = ["createdAt", "applicationNumber", "name"];

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,11 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { FormErrorAlert, SubmitButton } from "@/components/common/form-feedback";
-import { useBranchProfile } from "@/hooks/branches/useBranchProfile";
 import { useUpdateApplication } from "@/hooks/licence-applications/useApplicationMutations";
-import { ApiError } from "@/lib/api/client";
 import {
   getApiErrorCode,
   getApiErrorMessage,
@@ -27,14 +23,8 @@ import {
 import {
   existingLicenceToForm,
   existingLicenceToInput,
-  sameCodes,
 } from "@/lib/licence-applications";
-import type {
-  Application,
-  ApplicationConfiguration,
-  ConfigVehicleClass,
-} from "@/types/licence-application";
-import { ClassChecklist } from "./class-checklist";
+import type { Application } from "@/types/licence-application";
 import { draftFormSchema, type DraftFormValues } from "./draft-form-model";
 import { ExistingLicenceFields } from "./existing-licence-fields";
 
@@ -43,13 +33,6 @@ const CLOSING_CODES = new Set([
   "INVALID_APPLICATION_TRANSITION",
   "APPLICATION_NOT_FOUND",
   "BRANCH_CLOSED",
-]);
-
-const CLASS_ERROR_CODES = new Set([
-  "VEHICLE_CLASS_NOT_ALLOWED_FOR_APPLICATION_TYPE",
-  "VEHICLE_CLASS_NOT_OFFERED_BY_BRANCH",
-  "DUPLICATE_VEHICLE_CLASS",
-  "VEHICLE_CLASS_REQUIRED",
 ]);
 
 const closeOnStale = (error: unknown, onDone: () => void) => {
@@ -61,133 +44,10 @@ const closeOnStale = (error: unknown, onDone: () => void) => {
   }
 };
 
-const errorClassCodes = (error: unknown): string[] => {
-  const details = error instanceof ApiError ? (error.details as { vehicleClassCodes?: unknown }) : null;
-  return Array.isArray(details?.vehicleClassCodes)
-    ? details.vehicleClassCodes.filter((c): c is string => typeof c === "string")
-    : [];
-};
-
 const currentCodes = (application: Application) =>
   application.vehicleClasses
-    .filter((c) => c.status !== "CANCELLED")
+    .filter((c) => c.status !== "WITHDRAWN")
     .map((c) => c.vehicleClass.code);
-
-// ── Requested classes ──────────────────────────────────────────────────────
-
-const ClassesForm = ({
-  application,
-  configuration,
-  onDone,
-}: {
-  application: Application;
-  configuration: ApplicationConfiguration;
-  onDone: () => void;
-}) => {
-  const update = useUpdateApplication(application.id);
-  // Newly added classes must be offered by the APPLICATION's branch.
-  const profile = useBranchProfile(application.branch.id);
-  const [initial] = useState(() => currentCodes(application));
-  const [codes, setCodes] = useState<string[]>(initial);
-  const [error, setError] = useState<string>();
-
-  if (profile.isPending) return <Skeleton className="h-40 w-full" />;
-
-  const offered = new Set((profile.data?.offeredVehicleClasses ?? []).map((c) => c.code));
-  const classes: ConfigVehicleClass[] = configuration.vehicleClasses.map((c) => ({
-    ...c,
-    available: offered.has(c.code),
-    unavailableReason: offered.has(c.code)
-      ? null
-      : profile.data?.currentLicence
-        ? "VEHICLE_CLASS_NOT_OFFERED"
-        : "BRANCH_PROFILE_INCOMPLETE",
-  }));
-
-  const save = () => {
-    if (codes.length === 0) {
-      setError("Choose at least one class");
-      return;
-    }
-    if (sameCodes(codes, initial)) {
-      onDone();
-      return;
-    }
-    setError(undefined);
-    update.mutate(
-      { vehicleClassCodes: codes },
-      {
-        onSuccess: () => {
-          toast.success("Classes updated");
-          onDone();
-        },
-        onError: (e) => {
-          const named = errorClassCodes(e);
-          if (named.length || CLASS_ERROR_CODES.has(getApiErrorCode(e) ?? "")) {
-            setError(`${getApiErrorMessage(e)}${named.length ? ` (${named.join(", ")})` : ""}`);
-          } else {
-            closeOnStale(e, onDone);
-          }
-        },
-      },
-    );
-  };
-
-  return (
-    <>
-      <ClassChecklist
-        classes={classes}
-        value={codes}
-        onChange={setCodes}
-        keepCodes={initial}
-        error={error}
-        disabled={update.isPending}
-      />
-      <FormErrorAlert error={error ? null : update.error} />
-      <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={update.isPending}>
-          Cancel
-        </Button>
-        <Button onClick={save} disabled={update.isPending}>
-          {update.isPending && <Loader2Icon className="animate-spin" />}
-          Save classes
-        </Button>
-      </DialogFooter>
-    </>
-  );
-};
-
-export const EditClassesDialog = ({
-  application,
-  configuration,
-  open,
-  onOpenChange,
-}: {
-  application: Application;
-  configuration: ApplicationConfiguration;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-      <DialogHeader>
-        <DialogTitle>Requested classes</DialogTitle>
-        <DialogDescription>
-          Classes already on the draft stay valid. Newly added classes must be
-          offered by {application.branch.name}.
-        </DialogDescription>
-      </DialogHeader>
-      {open && (
-        <ClassesForm
-          key={application.id}
-          application={application}
-          configuration={configuration}
-          onDone={() => onOpenChange(false)}
-        />
-      )}
-    </DialogContent>
-  </Dialog>
-);
 
 // ── Existing licence ───────────────────────────────────────────────────────
 

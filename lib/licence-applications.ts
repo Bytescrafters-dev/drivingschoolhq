@@ -1,6 +1,13 @@
+import { lkrToCents } from "@/lib/utils";
 import { OPEN_STATUSES } from "@/shared/constants/licence-applications";
+import { COST_PATTERN } from "@/shared/constants/vehicles";
 import type {
+  AdvancePaymentInput,
   ApplicationListFilters,
+  FinancialDisposition,
+  FinancialSummary,
+  PackagePriceInput,
+  PaymentMethod,
   ApplicationStatus,
   EligibilityRule,
   ExistingLicence,
@@ -46,6 +53,11 @@ export const applicationListQuery = (filters: ApplicationListFilters): string =>
 
 export const isOpenStatus = (status: ApplicationStatus) =>
   OPEN_STATUSES.includes(status);
+
+/** A customer has at most one open application; returns it if listed. */
+export const openApplicationOf = <T extends { status: ApplicationStatus }>(
+  items: readonly T[],
+): T | null => items.find((a) => isOpenStatus(a.status)) ?? null;
 
 /**
  * Who may close an application: a DRAFT can be cancelled with MANAGE;
@@ -232,3 +244,99 @@ export const existingLicenceIssues = (
   });
   return issues;
 };
+
+// ── Money (9C) ─────────────────────────────────────────────────────────────
+// Amounts stay decimal strings. Comparisons go through integer cents, never
+// floats; totals always come from the backend.
+
+/** Why an amount is invalid, or null. Digits with up to 2 decimals only. */
+export const amountIssue = (
+  value: string,
+  { allowZero }: { allowZero: boolean },
+): string | null => {
+  const v = value.trim();
+  if (!v) return "Enter the amount";
+  if (v.includes(",")) return "Leave out the commas, e.g. 25000";
+  if (!COST_PATTERN.test(v)) return "Use digits with up to 2 decimals, e.g. 25000 or 25000.50";
+  if (v.replace(/^0+/, "").length > 12) return "That amount is too large";
+  if (!allowZero && lkrToCents(v) === 0) return "Must be more than 0";
+  return null;
+};
+
+/** -1, 0 or 1 by value; null when either amount is malformed. */
+export const compareAmounts = (a: string, b: string): -1 | 0 | 1 | null => {
+  const x = lkrToCents(a);
+  const y = lkrToCents(b);
+  if (x === null || y === null) return null;
+  return x === y ? 0 : x < y ? -1 : 1;
+};
+
+export const isZeroAmount = (value: string) => lkrToCents(value) === 0;
+export const isPositiveAmount = (value: string) => (lkrToCents(value) ?? 0) > 0;
+
+/** A run of 13–19 digits (spaces/dashes allowed): probably a card number. */
+export const looksLikeCardNumber = (value: string) =>
+  /(?:\d[ -]?){12,18}\d/.test(value);
+
+const optional = (value: string) => {
+  const v = value.trim();
+  return v ? v : undefined;
+};
+
+export const packageToInput = (amount: string, notes: string): PackagePriceInput => {
+  const n = optional(notes);
+  return { amount: amount.trim(), ...(n ? { notes: n } : {}) };
+};
+
+export type AdvanceForm = {
+  amount: string;
+  method: PaymentMethod | "";
+  /** datetime-local value (the browser's local time). */
+  receivedAt: string;
+  referenceNumber: string;
+  notes: string;
+};
+
+/** The advance to send; `undefined` when nothing (or 0) was paid. */
+export const advanceToInput = (form: AdvanceForm): AdvancePaymentInput | undefined => {
+  if (!isPositiveAmount(form.amount.trim()) || !form.method) return undefined;
+  const reference = optional(form.referenceNumber);
+  const notes = optional(form.notes);
+  return {
+    amount: form.amount.trim(),
+    method: form.method,
+    receivedAt: new Date(form.receivedAt).toISOString(),
+    ...(reference ? { referenceNumber: reference } : {}),
+    ...(notes ? { notes } : {}),
+  };
+};
+
+/**
+ * What the close dialog asks about money: nothing, the outstanding amount
+ * (keep as owed, or waive) or the customer's credit (refund later).
+ */
+export type ClosingBalance =
+  | { kind: "none" }
+  | { kind: "outstanding"; amount: string; choices: FinancialDisposition[] }
+  | { kind: "credit"; amount: string; choices: FinancialDisposition[] };
+
+export const closingBalance = (summary: FinancialSummary | null | undefined): ClosingBalance => {
+  if (!summary || summary.settlement === "UNINITIALIZED") return { kind: "none" };
+  if (isPositiveAmount(summary.outstanding)) {
+    return {
+      kind: "outstanding",
+      amount: summary.outstanding,
+      choices: ["KEEP_RECEIVABLE", "WAIVE_OUTSTANDING"],
+    };
+  }
+  if (isPositiveAmount(summary.credit)) {
+    return { kind: "credit", amount: summary.credit, choices: ["CREDIT_REFUND_PENDING"] };
+  }
+  return { kind: "none" };
+};
+
+/** Classes to add and withdraw to get from `current` to `next`. */
+export const amendmentDiff = (current: string[], next: string[]) => ({
+  add: next.filter((code) => !current.includes(code)),
+  withdraw: current.filter((code) => !next.includes(code)),
+});

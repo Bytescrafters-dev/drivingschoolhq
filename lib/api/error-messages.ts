@@ -146,6 +146,36 @@ const MESSAGES: Record<string, string> = {
   BRANCH_HAS_OPEN_APPLICATIONS:
     "Cancel or abandon this branch's open licence applications first.",
   BRANCH_HAS_VEHICLES: "Transfer or retire this branch's vehicles first.",
+  // Licence application finances (9C)
+  APPLICATION_PACKAGE_PRICE_REQUIRED: "Agree the package price first.",
+  APPLICATION_PACKAGE_PRICE_ALREADY_AGREED:
+    "A price has already been agreed for this application. It has been reloaded.",
+  PACKAGE_NOTES_REQUIRED_FOR_ZERO_PRICE: "Say why the package is free.",
+  INVALID_PAYMENT_AMOUNT: "Enter a payment amount more than 0, with up to 2 decimals.",
+  PAYMENT_EXCEEDS_OUTSTANDING: "The payment is more than the amount still due.",
+  PAYMENT_DATE_IN_FUTURE: "The payment date can't be in the future.",
+  REQUEST_ID_REUSED: "This form was already used for something else. Please save again.",
+  APPLICATION_PRICE_REVISION_CONFLICT:
+    "Payments or classes changed since you opened this. Check the updated figures and save again.",
+  PRICE_UNCHANGED: "That's the current price. Choose \"Price stays the same\" instead.",
+  PRICE_BELOW_WAIVED_AMOUNT: "The price can't go below the amount already waived.",
+  CLASS_AMENDMENT_PRICE_REQUIRED: "Confirm the price: keep it or enter the new total.",
+  INVALID_CLASS_AMENDMENT:
+    "Nothing to change, or the same class is both added and withdrawn.",
+  VEHICLE_CLASS_ALREADY_ON_APPLICATION: "A class you added is already on the application.",
+  VEHICLE_CLASS_NOT_ON_APPLICATION: "A class you withdrew isn't on the application.",
+  VEHICLE_CLASS_READD_NOT_SUPPORTED:
+    "A withdrawn class can't be added back once the application is active.",
+  APPLICATION_CLASS_AMENDMENT_NOT_ALLOWED: "One of these classes can't be changed any more.",
+  APPLICATION_LAST_CLASS_WITHDRAWAL:
+    "At least one class must remain. Cancel the application instead.",
+  APPLICATION_FINANCIAL_CLOSURE_STALE:
+    "The balance changed. Check it and confirm again.",
+  APPLICATION_FINANCIAL_DISPOSITION_REQUIRED:
+    "Choose what happens to the balance.",
+  APPLICATION_FINANCIAL_CLOSURE_REASON_REQUIRED: "Give a reason for the balance decision.",
+  APPLICATION_FINANCIAL_DISPOSITION_NOT_APPLICABLE:
+    "Nothing is due either way any more. Confirm again.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",
 };

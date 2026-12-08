@@ -9,7 +9,11 @@ import type {
   ApplicationResponse,
   ApplicationSummary,
   ApplicationTypeItem,
+  ClassAmendmentInput,
+  CloseApplicationInput,
   CreateApplicationInput,
+  FinancialSummary,
+  PackagePriceInput,
   UpdateApplicationInput,
 } from "@/types/licence-application";
 
@@ -19,14 +23,20 @@ import type {
 const json = (body: unknown) => JSON.stringify(body);
 
 /**
- * Only create and detail are documented as `{ application, warnings }`; the
- * other mutations may return the bare application. Accept either.
+ * Create, detail and class amendments return `{ application, warnings,
+ * financialSummary? }`; other mutations may return the bare application.
+ * Accept either.
  */
 export const toApplicationResponse = (
   raw: ApplicationResponse | Application,
 ): ApplicationResponse =>
   "application" in raw
-    ? { application: raw.application, warnings: raw.warnings ?? [] }
+    ? {
+        application: raw.application,
+        warnings: raw.warnings ?? [],
+        ...(raw.financialSummary ? { financialSummary: raw.financialSummary } : {}),
+        ...(raw.advancePayment !== undefined ? { advancePayment: raw.advancePayment } : {}),
+      }
     : { application: raw, warnings: [] };
 
 const mutate = (path: string, init: RequestInit) =>
@@ -68,7 +78,19 @@ export const fetchApplicationConfiguration = (id: string) =>
 export const fetchApplicantPhotoLink = (id: string) =>
   apiFetch<PhotoLink>(appPath(id, "/applicant-photo"));
 
-/** DRAFT only; changed fields only. */
+/** Needs APPLICATION_FINANCE_VIEW. */
+export const fetchFinancialSummary = (id: string) =>
+  apiFetch<FinancialSummary>(appPath(id, "/financial-summary"));
+
+/** First price for drafts saved before pricing existed (UNINITIALIZED). */
+export const agreePackagePrice = (id: string, input: PackagePriceInput) =>
+  apiFetch<unknown>(appPath(id, "/package-price"), { method: "POST", body: json(input) });
+
+/** Adds/withdraws classes and confirms the price (DRAFT, ACTIVE, ON_HOLD). */
+export const amendClasses = (id: string, input: ClassAmendmentInput) =>
+  mutate(appPath(id, "/class-amendments"), { method: "POST", body: json(input) });
+
+/** DRAFT only: the existing licence. */
 export const updateApplication = (id: string, patch: UpdateApplicationInput) =>
   mutate(appPath(id), { method: "PATCH", body: json(patch) });
 
@@ -80,11 +102,11 @@ export const refreshApplicantSnapshot = (id: string) =>
 export const setDmtApplicationDate = (id: string, date: string | null) =>
   mutate(appPath(id, "/dmt-application-date"), { method: "PUT", body: json({ date }) });
 
-export const cancelApplication = (id: string, reason: string) =>
-  mutate(appPath(id, "/cancel"), { method: "POST", body: json({ reason }) });
+export const cancelApplication = (id: string, input: CloseApplicationInput) =>
+  mutate(appPath(id, "/cancel"), { method: "POST", body: json(input) });
 
-export const abandonApplication = (id: string, reason: string) =>
-  mutate(appPath(id, "/abandon"), { method: "POST", body: json({ reason }) });
+export const abandonApplication = (id: string, input: CloseApplicationInput) =>
+  mutate(appPath(id, "/abandon"), { method: "POST", body: json(input) });
 
 /** All the customer's applications in branches you can access, newest first. */
 export const fetchCustomerApplications = (customerId: string) =>

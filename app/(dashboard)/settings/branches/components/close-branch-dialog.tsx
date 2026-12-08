@@ -20,7 +20,11 @@ import {
   getApiErrorMessage,
   isGloballyHandledError,
 } from "@/lib/api/error-messages";
-import { VEHICLES, VEHICLE_LOANS } from "@/shared/constants/pageUrls";
+import {
+  LICENCE_APPLICATIONS,
+  VEHICLES,
+  VEHICLE_LOANS,
+} from "@/shared/constants/pageUrls";
 import type { BranchListItem, CloseBranchResponse } from "@/types/branch";
 
 type Props = {
@@ -40,10 +44,12 @@ const CloseBranchContent = ({
   const hasVehicles = getApiErrorCode(close.error) === "BRANCH_HAS_VEHICLES";
   const isBorrowing =
     getApiErrorCode(close.error) === "BRANCH_HAS_VEHICLE_BOOKINGS";
-  // The Vehicles page shows the active branch, so switch to this one first.
-  const canOpenVehicles = workable.some((b) => b.id === branch.id);
+  const hasApplications =
+    getApiErrorCode(close.error) === "BRANCH_HAS_OPEN_APPLICATIONS";
+  // Only offer the links for a branch the user can work in.
+  const canOpenBranch = workable.some((b) => b.id === branch.id);
 
-  // Vehicle pages show the active branch, so switch to this one first.
+  // These lists show the active branch, so switch to this one first.
   const openForBranch = (href: string) => {
     setActiveBranch(branch.id);
     onOpenChange(false);
@@ -89,12 +95,14 @@ const CloseBranchContent = ({
               ? "This branch still has vehicles"
               : isBorrowing
                 ? "This branch is borrowing vehicles"
-                : error}
+                : hasApplications
+                  ? "This branch has open licence applications"
+                  : error}
           </AlertTitle>
           {hasVehicles && (
             <AlertDescription>
               <p>Transfer or retire this branch&apos;s vehicles first.</p>
-              {canOpenVehicles && (
+              {canOpenBranch && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -109,7 +117,7 @@ const CloseBranchContent = ({
           {isBorrowing && (
             <AlertDescription>
               <p>Return or cancel the loans to this branch first.</p>
-              {canOpenVehicles && (
+              {canOpenBranch && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -117,6 +125,21 @@ const CloseBranchContent = ({
                   onClick={() => openForBranch(`${VEHICLE_LOANS}?direction=IN`)}
                 >
                   View its loans
+                </Button>
+              )}
+            </AlertDescription>
+          )}
+          {hasApplications && (
+            <AlertDescription>
+              <p>Cancel or abandon this branch&apos;s open licence applications first.</p>
+              {canOpenBranch && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-1"
+                  onClick={() => openForBranch(`${LICENCE_APPLICATIONS}?status=OPEN`)}
+                >
+                  View its applications
                 </Button>
               )}
             </AlertDescription>

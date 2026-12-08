@@ -27,3 +27,9 @@ export const LICENCE_APPLICATIONS = "/licence-applications";
 export const LICENCE_APPLICATIONS_CREATE = "/licence-applications/create";
 export const applicationDetail = (id: string) =>
   `${LICENCE_APPLICATIONS}/${encodeURIComponent(id)}`;
+/** New application with the customer already chosen. */
+export const applicationCreateFor = (customerId: string) =>
+  `${LICENCE_APPLICATIONS_CREATE}?customerId=${encodeURIComponent(customerId)}`;
+/** `?next=` value that sends a newly registered customer on to a new application. */
+export const REGISTER_NEXT_APPLICATION = "application";
+export const CUSTOMERS_CREATE_FOR_APPLICATION = `${CUSTOMERS_CREATE}?next=${REGISTER_NEXT_APPLICATION}`;

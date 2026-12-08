@@ -59,6 +59,7 @@ import { ageOn, formatCustomerPhone } from "@/lib/customers";
 import {
   dateToCalendarDate,
   formatCalendarDate,
+  formatDate,
   formatDateTime,
   isValidCalendarDate,
 } from "@/lib/dates";
@@ -72,9 +73,11 @@ import type { Application } from "@/types/licence-application";
 import {
   ApplicantAvatar,
   ApplicationStatusBadge,
-} from "./application-badges";
+} from "@/components/licence-applications/application-badges";
 import { CloseApplicationDialog, type CloseMode } from "./close-application-dialog";
-import { EditClassesDialog, EditLicenceDialog } from "./edit-draft-dialogs";
+import { ChangeClassesDialog } from "./change-classes-dialog";
+import { EditLicenceDialog } from "./edit-draft-dialogs";
+import { PackageCard } from "./package-card";
 import { GuidelinesPanel, WhatYouNeedPanel } from "./requirements-panels";
 
 const Crumbs = ({ current }: { current: string }) => (
@@ -366,16 +369,20 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
     );
   }
 
-  const { application: a, warnings } = query.data;
+  const { application: a, warnings, financialSummary } = query.data;
   const open = isOpenStatus(a.status);
   const draft = a.status === "DRAFT";
   const canManage = canWrite(TenantPermission.APPLICATIONS_MANAGE);
   const canAdmin = canWrite(TenantPermission.APPLICATIONS_ADMIN);
   const canEditDraft = draft && canManage;
+  // Money is hidden entirely without finance access (e.g. instructors).
+  const canViewFinance = hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW);
+  const canRevisePrice = canWrite(TenantPermission.APPLICATION_PRICE_REVISE);
+  const canChangeClasses = open && canManage;
   const { canCancel, canAbandon } = closePermissions(a.status, { canManage, canAdmin });
   const config = configuration.data;
   const classCodes = a.vehicleClasses
-    .filter((c) => c.status !== "CANCELLED")
+    .filter((c) => c.status !== "WITHDRAWN")
     .map((c) => c.vehicleClass.code);
 
   return (
@@ -451,14 +458,22 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         <div className="grid gap-6">
           <ApplicantCard application={a} canRefresh={canEditDraft} />
 
+          {canViewFinance && financialSummary && (
+            <PackageCard
+              application={a}
+              summary={financialSummary}
+              canAgreePrice={open && canRevisePrice}
+            />
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>Requested classes</CardTitle>
-              {canEditDraft && config && (
+              {canChangeClasses && config && (
                 <CardAction>
                   <Button variant="ghost" size="sm" onClick={() => setDialog("classes")}>
                     <PencilIcon />
-                    Edit
+                    Change classes
                   </Button>
                 </CardAction>
               )}
@@ -469,13 +484,23 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                   <li key={c.id}>
                     <Badge
                       variant="outline"
-                      className={c.status === "CANCELLED" ? "text-muted-foreground line-through" : undefined}
+                      className={c.status === "WITHDRAWN" ? "text-muted-foreground" : undefined}
                       title={c.vehicleClass.name}
                     >
-                      <span className="font-mono">{c.vehicleClass.code}</span>
-                      <span className="font-normal">{c.vehicleClass.name}</span>
-                      {c.status !== "ACTIVE" && (
-                        <span className="text-muted-foreground font-normal">· {c.status.toLowerCase()}</span>
+                      <span className={c.status === "WITHDRAWN" ? "font-mono line-through" : "font-mono"}>
+                        {c.vehicleClass.code}
+                      </span>
+                      <span className={c.status === "WITHDRAWN" ? "font-normal line-through" : "font-normal"}>
+                        {c.vehicleClass.name}
+                      </span>
+                      {c.status === "WITHDRAWN" ? (
+                        <span className="font-normal">
+                          · withdrawn{c.withdrawnAt ? ` ${formatDate(c.withdrawnAt)}` : ""}
+                        </span>
+                      ) : (
+                        c.status !== "ACTIVE" && (
+                          <span className="text-muted-foreground font-normal">· {c.status.toLowerCase()}</span>
+                        )
                       )}
                     </Badge>
                   </li>
@@ -549,10 +574,12 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
       </div>
 
       {config && (
-        <EditClassesDialog
+        <ChangeClassesDialog
           application={a}
           configuration={config}
-          open={canEditDraft && dialog === "classes"}
+          summary={canViewFinance ? financialSummary : undefined}
+          canRevisePrice={canRevisePrice}
+          open={canChangeClasses && dialog === "classes"}
           onOpenChange={(o) => !o && setDialog(null)}
         />
       )}
@@ -564,6 +591,8 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
       <CloseApplicationDialog
         application={a}
         mode={closeMode}
+        canViewFinance={canViewFinance}
+        canWaive={canWrite(TenantPermission.APPLICATION_BALANCE_WAIVE)}
         onOpenChange={(o) => !o && setCloseMode(null)}
       />
     </>

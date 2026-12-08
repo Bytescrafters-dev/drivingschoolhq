@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircleIcon, FileSearchIcon, RefreshCwIcon } from "lucide-react";
+import { AlertCircleIcon, BanknoteIcon, FileSearchIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -31,10 +31,12 @@ import {
 import { ApiError } from "@/lib/api/client";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api/error-messages";
 import {
+  advanceToInput,
   emptyExistingLicence,
   existingLicenceToInput,
+  packageToInput,
 } from "@/lib/licence-applications";
-import { cn } from "@/lib/utils";
+import { cn, formatLKR } from "@/lib/utils";
 import {
   LICENCE_APPLICATIONS,
   applicationDetail,
@@ -47,6 +49,12 @@ import { ClassChecklist } from "./class-checklist";
 import { CustomerPicker } from "./customer-picker";
 import { draftFormSchema, type DraftFormValues } from "./draft-form-model";
 import { ExistingLicenceFields } from "./existing-licence-fields";
+import { PackageFields } from "./package-fields";
+import {
+  emptyPackage,
+  packageFormSchema,
+  type PackageFormValues,
+} from "./package-form-model";
 import { GuidelinesPanel, WhatYouNeedPanel } from "./requirements-panels";
 
 /** The customer chosen in step 1 (from search, or `?customerId=`). */
@@ -64,6 +72,19 @@ const CLASS_CODES = new Set([
   "VEHICLE_CLASS_REQUIRED",
   "BRANCH_PROFILE_INCOMPLETE",
 ]);
+/** Errors shown on a package field (the rest go to the form alert). */
+const PACKAGE_FIELD_ERRORS: Record<string, "price" | "notes" | "advance.amount" | "advance.receivedAt"> = {
+  INVALID_AMOUNT: "price",
+  APPLICATION_PACKAGE_PRICE_REQUIRED: "price",
+  PACKAGE_NOTES_REQUIRED_FOR_ZERO_PRICE: "notes",
+  INVALID_PAYMENT_AMOUNT: "advance.amount",
+  PAYMENT_EXCEEDS_OUTSTANDING: "advance.amount",
+  PAYMENT_DATE_IN_FUTURE: "advance.receivedAt",
+};
+
+/** Generated when the form opens; the same one is sent on retry. */
+const newRequestId = () => crypto.randomUUID();
+
 const LICENCE_CODES = new Set([
   "INVALID_EXISTING_LICENCE",
   "UNKNOWN_VEHICLE_CLASS",
@@ -86,7 +107,7 @@ const openApplicationOf = (error: unknown): OpenApplicationDetails | null => {
     : null;
 };
 
-/** Type → classes/licence → save as draft, for one picked customer. */
+/** Type → classes (→ existing licence) → package → save as draft, for one customer. */
 const DraftStep = ({
   customer,
   onChangeCustomer,
@@ -98,6 +119,9 @@ const DraftStep = ({
   const { branch, branchId } = useActiveBranch();
   const { canWrite } = usePermissions();
   const canManageBranches = canWrite(TenantPermission.BRANCHES_MANAGE);
+  const canRecordAdvance = canWrite(TenantPermission.APPLICATION_PAYMENTS_RECORD);
+  // Kept across retries so a resubmit never records the advance twice.
+  const [requestId, setRequestId] = useState(newRequestId);
   const types = useApplicationTypes();
   const [typeId, setTypeId] = useState<string | null>(null);
   const options = useApplicationOptions(typeId);
@@ -109,6 +133,10 @@ const DraftStep = ({
     defaultValues: { vehicleClassCodes: [], existingLicence: emptyExistingLicence() },
   });
   const selected = form.watch("vehicleClassCodes");
+  const pkg = useForm<PackageFormValues>({
+    resolver: zodResolver(packageFormSchema),
+    defaultValues: emptyPackage(),
+  });
 
   // New options (type picked, branch switched, version republished): keep
   // only the classes that are still allowed and available here.
@@ -128,28 +156,59 @@ const DraftStep = ({
     setStaleNotice(false);
     create.reset();
     form.reset({ vehicleClassCodes: [], existingLicence: emptyExistingLicence() });
+    pkg.reset(emptyPackage());
+    setRequestId(newRequestId());
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const savePackage = form.handleSubmit(async (values) => {
     if (!options.data || !typeId) return;
+    if (!(await pkg.trigger(undefined, { shouldFocus: true }))) return;
+    const p = pkg.getValues();
     const existingLicence = options.data.collectsExistingLicence
       ? existingLicenceToInput(values.existingLicence)
       : null;
+    const advancePayment =
+      canRecordAdvance && p.hasAdvance ? advanceToInput(p.advance) : undefined;
     try {
-      const { application, warnings } = await create.mutateAsync({
+      const { application, warnings, advancePayment: advance } = await create.mutateAsync({
+        requestId,
         customerId: customer.id,
         applicationTypeId: typeId,
         expectedVersionId: options.data.id,
         vehicleClassCodes: values.vehicleClassCodes,
         ...(existingLicence ? { existingLicence } : {}),
+        packagePrice: packageToInput(p.price, p.notes),
+        ...(advancePayment ? { advancePayment } : {}),
       });
+      const notes = [
+        advance &&
+          `Advance ${formatLKR(advance.amount)} received${
+            advance.receiptNumber ? `, receipt ${advance.receiptNumber}` : ""
+          }.`,
+        warnings.length > 0 && "Check the notices on the application.",
+      ].filter(Boolean);
       toast.success(`${application.applicationNumber} saved as a draft`, {
-        description: warnings.length ? "Check the notices on the application." : undefined,
+        description: notes.length ? notes.join(" ") : undefined,
+        duration: advance ? 10_000 : undefined,
       });
       router.push(applicationDetail(application.id));
     } catch (error) {
       const code = getApiErrorCode(error);
-      if (code === "APPLICATION_TYPE_VERSION_STALE") {
+      if (code && Object.hasOwn(PACKAGE_FIELD_ERRORS, code)) {
+        const details = error instanceof ApiError ? (error.details as { outstanding?: unknown }) : null;
+        pkg.setError(
+          PACKAGE_FIELD_ERRORS[code],
+          {
+            message:
+              code === "PAYMENT_EXCEEDS_OUTSTANDING" && typeof details?.outstanding === "string"
+                ? `The advance can be at most ${formatLKR(details.outstanding)}`
+                : (getApiErrorMessage(error) ?? undefined),
+          },
+          { shouldFocus: true },
+        );
+      } else if (code === "REQUEST_ID_REUSED") {
+        setRequestId(newRequestId());
+      } else if (code === "APPLICATION_TYPE_VERSION_STALE") {
         // Published while the form was open: show the updated requirements.
         setStaleNotice(true);
         toast.warning("Requirements were updated — please review");
@@ -170,9 +229,21 @@ const DraftStep = ({
   const openApplication = openApplicationOf(create.error);
   const licenceError = code && LICENCE_CODES.has(code) ? create.error : null;
   const generalError =
-    code && (CLASS_CODES.has(code) || LICENCE_CODES.has(code) || code === "APPLICATION_TYPE_VERSION_STALE" || openApplication)
+    code &&
+    (CLASS_CODES.has(code) ||
+      LICENCE_CODES.has(code) ||
+      Object.hasOwn(PACKAGE_FIELD_ERRORS, code) ||
+      code === "APPLICATION_TYPE_VERSION_STALE" ||
+      openApplication)
       ? null
       : create.error;
+
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    // Show the package errors alongside the class/licence ones; submitting it
+    // also makes its fields re-validate as the user corrects them.
+    if (typeId && options.data) void pkg.handleSubmit(() => undefined)();
+    void savePackage(e);
+  };
 
   return (
     <form onSubmit={onSubmit} className="grid gap-6" noValidate>
@@ -309,6 +380,22 @@ const DraftStep = ({
                   </CardContent>
                 </Card>
               )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <BanknoteIcon className="size-4" aria-hidden />
+                    Package
+                  </CardTitle>
+                  <CardDescription>
+                    The price agreed with the customer
+                    {canRecordAdvance ? ", and any advance they paid now" : ""}. Required to save the draft.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <PackageFields form={pkg} canRecordAdvance={canRecordAdvance} disabled={create.isPending} />
+                </CardContent>
+              </Card>
 
               {openApplication ? (
                 <Alert variant="destructive">
