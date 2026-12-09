@@ -581,3 +581,69 @@ export type AcknowledgementRecord = {
   acknowledgedBy: PersonRef;
   acknowledgedAt: string;
 };
+
+// ── Documents (9E) ─────────────────────────────────────────────────────────
+
+/** Full scan details: only for APPLICATIONS_MANAGE (names can carry identity numbers). */
+export type DocumentFile = {
+  fileId: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  attachedAt: string;
+  attachedBy: PersonRef;
+};
+
+export type DocumentHistoryKind =
+  | "ADDED"
+  | "COLLECTED"
+  | "UNCOLLECTED"
+  | "FILE_ATTACHED"
+  | "FILE_REMOVED"
+  | "REMOVED";
+
+export type ApplicationDocument = {
+  id: string;
+  source: "CONFIGURED" | "EXTRA";
+  /** Null for extra items. */
+  documentType: { id: string; code: string } | null;
+  label: string;
+  instructions: string | null;
+  isRequired: boolean;
+  collected: { at: string; by: PersonRef; notes: string | null } | null;
+  /** Without APPLICATIONS_MANAGE only `{ attachedAt }`. */
+  file: DocumentFile | { attachedAt: string } | null;
+  addedBy: PersonRef | null;
+  removed: { at: string; by: PersonRef; reason: string } | null;
+  history: {
+    id: string;
+    kind: DocumentHistoryKind;
+    fileId: string | null;
+    notes: string | null;
+    actor: PersonRef;
+    createdAt: string;
+  }[];
+};
+
+export type DocumentProgress = {
+  required: number;
+  requiredCollected: number;
+  optional: number;
+  optionalCollected: number;
+  /** Scans attached (informational; never "collected"). */
+  withFile: number;
+};
+
+export type DocumentChecklist = {
+  progress: DocumentProgress;
+  /** Configuration order, extra items last. */
+  items: ApplicationDocument[];
+  /** Archived extra items. */
+  removed: ApplicationDocument[];
+};
+
+export type CollectionInput =
+  | { collected: true; notes?: string }
+  | { collected: false; reason: string };
+
+export type ExtraDocumentInput = { label: string; instructions?: string };

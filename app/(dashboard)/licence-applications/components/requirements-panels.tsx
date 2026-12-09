@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FileTextIcon, InfoIcon, ListChecksIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -45,7 +46,14 @@ const StageList = ({ title, stages }: { title: string; stages: StageRequirement[
   ) : null;
 
 /** Documents to collect and the stages this application includes. */
-export const WhatYouNeedPanel = ({ config }: { config: ApplicationConfiguration }) => {
+export const WhatYouNeedPanel = ({
+  config,
+  documentsAction,
+}: {
+  config: ApplicationConfiguration;
+  /** e.g. a link to the application's Documents tab. */
+  documentsAction?: ReactNode;
+}) => {
   const documents = [...config.documentRequirements].sort((a, b) => a.sortOrder - b.sortOrder);
   const stages = [...config.stageRequirements].sort((a, b) => a.sortOrder - b.sortOrder);
   return (
@@ -84,6 +92,7 @@ export const WhatYouNeedPanel = ({ config }: { config: ApplicationConfiguration 
               ))}
             </ul>
           )}
+          {documentsAction}
         </div>
         <StageList title="DMT steps" stages={stages.filter((s) => s.kind === "OFFICIAL")} />
         <StageList

@@ -6,7 +6,12 @@ import type {
   ApplicationListFilters,
   FinancialDisposition,
   FinancialSummary,
+  ApplicationDocument,
   ApplicationStage,
+  CollectionInput,
+  DocumentFile,
+  DocumentHistoryKind,
+  DocumentProgress,
   Guideline,
   AcknowledgementItem,
   HistoryItem,
@@ -441,7 +446,7 @@ export const moneyFields = (form: MoneyForm) => {
 
 // ── Detail tabs ────────────────────────────────────────────────────────────
 
-export type DetailTab = "overview" | "payments" | "stages" | "guidelines";
+export type DetailTab = "overview" | "payments" | "stages" | "guidelines" | "documents";
 
 /** `?tab=` value to show: unknown or hidden tabs fall back to overview. */
 export const resolveDetailTab = (raw: string | null, visible: DetailTab[]): DetailTab =>
@@ -618,4 +623,90 @@ export const missingAcknowledgementKeys = (details: unknown): Set<string> => {
       )
       .map((m) => `${m.ruleId}|${m.scopeKey}`),
   );
+};
+
+// ── Documents (9E) ─────────────────────────────────────────────────────────
+
+/** "Required documents: 2 of 3 collected" (scans never count as collected). */
+export const documentProgressText = (p: DocumentProgress) =>
+  p.required === 0
+    ? "No required documents"
+    : `Required documents: ${p.requiredCollected} of ${p.required} collected`;
+
+/** A full scan record (managers) vs `{ attachedAt }` only (everyone else). */
+export const isFullFile = (file: ApplicationDocument["file"]): file is DocumentFile =>
+  file !== null && "fileId" in file;
+
+export const DOCUMENT_HISTORY_LABELS: Record<DocumentHistoryKind, string> = {
+  ADDED: "Added",
+  COLLECTED: "Collected",
+  UNCOLLECTED: "Marked not collected",
+  FILE_ATTACHED: "Scan attached",
+  FILE_REMOVED: "Scan removed",
+  REMOVED: "Removed",
+};
+
+/** Body for marking collected (optional note) or not (reason required). */
+export const collectionInput = (collected: boolean, text: string): CollectionInput | null => {
+  const value = text.trim();
+  if (collected) return value ? { collected: true, notes: value } : { collected: true };
+  return value ? { collected: false, reason: value } : null;
+};
+
+// ── Document scans (9E) ────────────────────────────────────────────────────
+
+export const DOCUMENT_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const DOCUMENT_FILE_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+export type DocumentFileType = (typeof DOCUMENT_FILE_TYPES)[number];
+export const DOCUMENT_FILE_ACCEPT = DOCUMENT_FILE_TYPES.join(",");
+
+const EXTENSION_TYPES: Record<string, DocumentFileType> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+};
+
+/** The browser's type, or one inferred from the extension; null if not allowed. */
+export const documentContentType = (file: { type: string; name: string }): DocumentFileType | null => {
+  if ((DOCUMENT_FILE_TYPES as readonly string[]).includes(file.type)) return file.type as DocumentFileType;
+  if (file.type) return null;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return EXTENSION_TYPES[ext] ?? null;
+};
+
+/** Why a chosen file can't be uploaded, or null. The backend checks the content too. */
+export const documentFileIssue = (file: { type: string; name: string; size: number }): string | null => {
+  if (!documentContentType(file)) return "Choose a PDF, JPEG or PNG file.";
+  if (file.size === 0) return "That file is empty.";
+  if (file.size > DOCUMENT_FILE_MAX_BYTES) return "Choose a file under 10 MB.";
+  return null;
+};
+
+/** "1.2 MB", "340 KB". */
+export const formatFileSize = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+/** Upload errors in document wording (the shared copy talks about photos). */
+export const documentUploadMessage = (code: string | undefined): string | null => {
+  switch (code) {
+    case "FILE_TYPE_NOT_ALLOWED":
+    case "FILE_TOO_LARGE":
+      return "Choose a PDF, JPEG or PNG under 10 MB.";
+    case "FILE_TYPE_MISMATCH":
+      return "The file's content doesn't match its type. Save it again as a PDF, JPEG or PNG.";
+    case "STORAGE_UPLOAD_FAILED":
+      return "The scan couldn't be uploaded. Check your connection and try again.";
+    case "FILE_STORAGE_UNAVAILABLE":
+      return "File storage is temporarily unavailable. Try again.";
+    case "FILE_NOT_UPLOADED":
+    case "FILE_ALREADY_USED":
+    case "FILE_NOT_FOUND":
+    case "FILE_SIZE_MISMATCH":
+      return "The upload didn't go through. Try again.";
+    default:
+      return null;
+  }
 };

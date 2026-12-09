@@ -187,6 +187,9 @@ const MESSAGES: Record<string, string> = {
   APPLICATION_SNAPSHOT_PHOTO_REQUIRED:
     "The applicant details have no photo. Add one to the customer, then refresh from customer.",
   APPLICATION_ACKNOWLEDGEMENT_REQUIRED: "Some guidelines still need review before activation.",
+  DOCUMENT_REMOVED: "This document was removed from the checklist. It has been reloaded.",
+  APPLICATION_DOCUMENT_NOT_FOUND: "That document wasn't found. The checklist has been reloaded.",
+  DOCUMENT_NOT_REMOVABLE: "Documents from the requirements can't be removed.",
   APPLICATION_FINANCIAL_CLOSURE_STALE:
     "The balance changed. Check it and confirm again.",
   APPLICATION_FINANCIAL_DISPOSITION_REQUIRED:

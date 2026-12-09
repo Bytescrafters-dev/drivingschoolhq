@@ -71,6 +71,10 @@ export const queryKeys = {
     stages: (id: string) => ["applications", "stages", id] as const,
     eligibility: (id: string) => ["applications", "eligibility", id] as const,
     acknowledgements: (id: string) => ["applications", "acknowledgements", id] as const,
+    documents: (id: string) => ["applications", "documents", id] as const,
+    /** A short-lived scan link: fetched per viewing, never kept. */
+    documentFile: (id: string, documentId: string, fileId: string) =>
+      ["applications", "document-file", id, documentId, fileId] as const,
   },
   vehicles: {
     all: ["vehicles"] as const,

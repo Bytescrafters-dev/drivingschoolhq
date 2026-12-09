@@ -15,6 +15,9 @@ import type {
   EligibilityReview,
   StageDeterminationInput,
   ClassAmendmentInput,
+  CollectionInput,
+  DocumentChecklist,
+  ExtraDocumentInput,
   CloseApplicationInput,
   CreateApplicationInput,
   FinancialHistory,
@@ -166,6 +169,45 @@ export const cancelApplication = (id: string, input: CloseApplicationInput) =>
 
 export const abandonApplication = (id: string, input: CloseApplicationInput) =>
   mutate(appPath(id, "/abandon"), { method: "POST", body: json(input) });
+
+// Documents (9E): every write returns the checklist.
+const docPath = (id: string, documentId: string, suffix = "") =>
+  appPath(id, `/documents/${encodeURIComponent(documentId)}${suffix}`);
+
+export const fetchDocuments = (id: string) =>
+  apiFetch<DocumentChecklist>(appPath(id, "/documents"));
+
+export const setDocumentCollection = (id: string, documentId: string, input: CollectionInput) =>
+  apiFetch<DocumentChecklist>(docPath(id, documentId, "/collection"), {
+    method: "PATCH",
+    body: json(input),
+  });
+
+/** Attaches an uploaded scan (replaces any current one; history keeps it). */
+export const attachDocumentFile = (id: string, documentId: string, fileId: string) =>
+  apiFetch<DocumentChecklist>(docPath(id, documentId, "/file"), {
+    method: "PUT",
+    body: json({ fileId }),
+  });
+
+/** Removes the scan; the item stays collected if it was. */
+export const removeDocumentFile = (id: string, documentId: string) =>
+  apiFetch<DocumentChecklist>(docPath(id, documentId, "/file"), { method: "DELETE" });
+
+/** Short-lived inline link (audited). Open at once; never store it. */
+export const fetchDocumentFileLink = (id: string, documentId: string) =>
+  apiFetch<PhotoLink>(docPath(id, documentId, "/file"));
+
+/** An optional item for this application only. */
+export const addExtraDocument = (id: string, input: ExtraDocumentInput) =>
+  apiFetch<DocumentChecklist>(appPath(id, "/documents"), { method: "POST", body: json(input) });
+
+/** Extra items only; keeps its history and scan. */
+export const archiveDocument = (id: string, documentId: string, reason: string) =>
+  apiFetch<DocumentChecklist>(docPath(id, documentId, "/archive"), {
+    method: "POST",
+    body: json({ reason }),
+  });
 
 /** DRAFT → ACTIVE; locks the applicant snapshot. */
 export const activateApplication = (id: string) =>

@@ -12,6 +12,8 @@ import {
   fetchApplicationTypes,
   fetchApplications,
   fetchCustomerApplications,
+  fetchDocumentFileLink,
+  fetchDocuments,
   fetchFinancialHistory,
   fetchFinancialSummary,
 } from "@/lib/api/licence-applications";
@@ -129,6 +131,32 @@ export const useAcknowledgementHistory = (id: string, enabled: boolean) =>
     queryFn: () => fetchAcknowledgementHistory(id),
     enabled,
     select: (data) => data.items,
+  });
+
+export const useApplicationDocuments = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.applications.documents(id),
+    queryFn: () => fetchDocuments(id),
+    enabled,
+  });
+
+/**
+ * A fresh short-lived scan link, only while the viewer is open. Never cached
+ * past that (gcTime 0) and never stored: each view is audited by the backend.
+ */
+export const useDocumentFileLink = (
+  id: string,
+  documentId: string,
+  fileId: string,
+  enabled: boolean,
+) =>
+  useQuery({
+    queryKey: queryKeys.applications.documentFile(id, documentId, fileId),
+    queryFn: () => fetchDocumentFileLink(id, documentId),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    retry: noRetryOn4xx,
   });
 
 export const useCustomerApplications = (customerId: string | null) =>

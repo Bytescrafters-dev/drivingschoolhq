@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   useMutation,
   useQueryClient,
@@ -10,6 +11,11 @@ import {
   abandonApplication,
   acknowledgeGuidelines,
   activateApplication,
+  addExtraDocument,
+  attachDocumentFile,
+  removeDocumentFile,
+  archiveDocument,
+  setDocumentCollection,
   holdApplication,
   resumeApplication,
   confirmStage,
@@ -25,10 +31,15 @@ import {
   setDmtApplicationDate,
   updateApplication,
 } from "@/lib/api/licence-applications";
+import { createUpload, uploadToStorage } from "@/lib/api/files";
+import type { DocumentFileType } from "@/lib/licence-applications";
 import { queryKeys } from "@/shared/constants/query-keys";
 import type {
   AcknowledgeInput,
   ApplicationStage,
+  CollectionInput,
+  DocumentChecklist,
+  ExtraDocumentInput,
   EligibilityReview,
   ApplicationResponse,
   StageDeterminationInput,
@@ -223,3 +234,84 @@ export const useHoldApplication = (id: string) =>
 
 export const useResumeApplication = (id: string) =>
   useApplicationMutation(() => resumeApplication(id));
+
+/** Checklist writes return the checklist: store it; reload it on errors. */
+const useDocumentMutation = <TVariables>(
+  id: string,
+  mutationFn: (variables: TVariables) => Promise<DocumentChecklist>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<DocumentChecklist, ApiError, TVariables>({
+    mutationFn,
+    onSuccess: (checklist) => {
+      queryClient.setQueryData(queryKeys.applications.documents(id), checklist);
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.applications.documents(id) });
+      refetchIfStale(queryClient, error);
+    },
+  });
+};
+
+export const useSetDocumentCollection = (id: string) =>
+  useDocumentMutation(id, ({ documentId, ...input }: CollectionInput & { documentId: string }) =>
+    setDocumentCollection(id, documentId, input as CollectionInput),
+  );
+
+export const useAddExtraDocument = (id: string) =>
+  useDocumentMutation(id, (input: ExtraDocumentInput) => addExtraDocument(id, input));
+
+export const useArchiveDocument = (id: string) =>
+  useDocumentMutation(id, ({ documentId, reason }: { documentId: string; reason: string }) =>
+    archiveDocument(id, documentId, reason),
+  );
+
+export type ScanUploadStep = "uploading" | "saving";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Upload a scan and attach it: create the upload (BFF) → POST the original
+ * bytes to storage → attach (BFF). The attach is retried once on
+ * FILE_NOT_UPLOADED, since storage can lag slightly behind the upload.
+ */
+export const useAttachDocumentFile = (id: string) => {
+  const [step, setStep] = useState<ScanUploadStep | null>(null);
+  const mutation = useDocumentMutation(
+    id,
+    async ({
+      documentId,
+      file,
+      contentType,
+    }: {
+      documentId: string;
+      file: File;
+      contentType: DocumentFileType;
+    }) => {
+      try {
+        setStep("uploading");
+        const ticket = await createUpload({
+          purpose: "APPLICATION_DOCUMENT",
+          contentType,
+          sizeBytes: file.size,
+          fileName: file.name,
+        });
+        await uploadToStorage(ticket, file);
+        setStep("saving");
+        try {
+          return await attachDocumentFile(id, documentId, ticket.fileId);
+        } catch (error) {
+          if (getApiErrorCode(error) !== "FILE_NOT_UPLOADED") throw error;
+          await wait(1000);
+          return attachDocumentFile(id, documentId, ticket.fileId);
+        }
+      } finally {
+        setStep(null);
+      }
+    },
+  );
+  return { ...mutation, step };
+};
+
+export const useRemoveDocumentFile = (id: string) =>
+  useDocumentMutation(id, (documentId: string) => removeDocumentFile(id, documentId));

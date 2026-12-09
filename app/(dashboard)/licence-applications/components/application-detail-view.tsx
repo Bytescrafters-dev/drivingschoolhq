@@ -93,6 +93,7 @@ import { CloseApplicationDialog, type CloseMode } from "./close-application-dial
 import { ChangeClassesDialog } from "./change-classes-dialog";
 import { EditLicenceDialog } from "./edit-draft-dialogs";
 import { PackageCard } from "./package-card";
+import { DocumentsTab } from "./documents-tab";
 import { GuidelinesTab } from "./guidelines-tab";
 import { ActivateDialog, HoldDialog, ReadinessCard, ResumeDialog } from "./lifecycle";
 import { PaymentsTab } from "./payments-tab";
@@ -427,6 +428,7 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
   const visibleTabs: DetailTab[] = [
     "overview",
     "stages",
+    "documents",
     ...(showGuidelines ? (["guidelines"] as const) : []),
     ...(showPayments ? (["payments"] as const) : []),
   ];
@@ -544,7 +546,7 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
       ))}
 
       <Tabs value={tab} onValueChange={(v) => showTab(v as DetailTab)}>
-        <TabsList>
+        <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="stages">
             Stages
@@ -554,6 +556,7 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="documents">Documents</TabsTrigger>
           {showGuidelines && <TabsTrigger value="guidelines">Guidelines</TabsTrigger>}
           {showPayments && <TabsTrigger value="payments">Payments</TabsTrigger>}
         </TabsList>
@@ -703,7 +706,20 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
               ) : (
                 <>
                   <GuidelinesPanel config={configuration.data} selectedCodes={classCodes} />
-                  <WhatYouNeedPanel config={configuration.data} />
+                  <WhatYouNeedPanel
+                    config={configuration.data}
+                    documentsAction={
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="h-auto justify-self-start p-0"
+                        onClick={() => showTab("documents")}
+                      >
+                        Track collection in Documents
+                        <ArrowRightIcon />
+                      </Button>
+                    }
+                  />
                 </>
               )}
             </div>
@@ -712,6 +728,14 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
 
         <TabsContent value="stages" className="mt-4">
           <StagesTab applicationId={a.id} canConfirm={open && canManage} />
+        </TabsContent>
+
+        <TabsContent value="documents" className="mt-4">
+          <DocumentsTab
+            applicationId={a.id}
+            canEdit={open && canManage}
+            canViewScans={hasPermission(TenantPermission.APPLICATIONS_MANAGE)}
+          />
         </TabsContent>
 
         {showGuidelines && (

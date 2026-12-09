@@ -31,11 +31,11 @@ export const uploadToStorage = async (ticket: UploadTicket, file: Blob) => {
     });
   } catch {
     // Network failure, or storage not allowing this origin (CORS).
-    throw new ApiError("The photo couldn't be uploaded.", 0, "STORAGE_UPLOAD_FAILED");
+    throw new ApiError("The file couldn't be uploaded.", 0, "STORAGE_UPLOAD_FAILED");
   }
   if (!res.ok) {
     throw new ApiError(
-      "The photo couldn't be uploaded.",
+      "The file couldn't be uploaded.",
       res.status,
       "STORAGE_UPLOAD_FAILED",
     );

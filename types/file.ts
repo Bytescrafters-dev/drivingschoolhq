@@ -1,9 +1,10 @@
 /** What an upload is for (the backend checks type and size limits per purpose). */
-export type FilePurpose = "CUSTOMER_PHOTO";
+export type FilePurpose = "CUSTOMER_PHOTO" | "APPLICATION_DOCUMENT";
 
 export type CreateUploadInput = {
   purpose: FilePurpose;
-  contentType: "image/jpeg" | "image/png";
+  /** PDF only for APPLICATION_DOCUMENT. */
+  contentType: "image/jpeg" | "image/png" | "application/pdf";
   /** The exact byte size of the file that will be sent. */
   sizeBytes: number;
   fileName: string;
