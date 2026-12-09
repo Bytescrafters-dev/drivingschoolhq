@@ -126,7 +126,9 @@ const StageRow = ({
 
   return (
     <AccordionItem value={stage.id} className={cn(withdrawn && "opacity-60")}>
-      <div className="flex items-start gap-2">
+      {/* The trigger's header (h3) fills the row so every chevron sits at the right edge;
+          the confirm button wraps below it (it can't sit inside the trigger button). */}
+      <div className="flex flex-wrap items-start gap-x-2 [&>h3]:min-w-0 [&>h3]:basis-full">
         <AccordionTrigger className="py-3 hover:no-underline">
           <span className="grid gap-1">
             <span className={cn("flex flex-wrap items-center gap-2 font-medium", muted && "text-muted-foreground")}>
@@ -142,7 +144,7 @@ const StageRow = ({
           </span>
         </AccordionTrigger>
         {confirmable && stage.needsDetermination && (
-          <Button size="sm" className="mt-2.5" onClick={() => onConfirm(stage)}>
+          <Button size="sm" className="mb-3" onClick={() => onConfirm(stage)}>
             <ShieldQuestionIcon />
             Confirm with DMT
           </Button>
