@@ -126,7 +126,7 @@ const ScanViewer = ({
   );
 };
 
-const ScanViewerDialog = ({
+export const ScanViewerDialog = ({
   applicationId,
   document,
   file,

@@ -3,6 +3,12 @@
 import { useState } from "react";
 import { ChevronDownIcon, HistoryIcon, ShieldQuestionIcon } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,12 +47,14 @@ import {
 import { formatDateTime } from "@/lib/dates";
 import { canConfirmStage, groupStages } from "@/lib/licence-applications";
 import { cn } from "@/lib/utils";
-import { STAGE_APPLICABILITY_LABELS } from "@/shared/constants/licence-applications";
+import { STAGE_APPLICABILITY_LABELS, STAGE_PROGRESS_LABELS } from "@/shared/constants/licence-applications";
 import type {
   ApplicationStage,
   StageApplicability,
   StageDetermination,
+  StageProgress,
 } from "@/types/licence-application";
+import { MedicalHeaderLine, MedicalStage } from "./medical-stage";
 
 export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
   const label = STAGE_APPLICABILITY_LABELS[value];
@@ -76,82 +84,126 @@ const DETERMINATION_LABELS: Record<StageDetermination["kind"], string> = {
   RESET: "Reset — classes or existing licence changed",
 };
 
+const PROGRESS_STYLES: Record<StageProgress, string> = {
+  PENDING: "text-muted-foreground",
+  IN_PROGRESS: "border-transparent bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200",
+  COMPLETED: "border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200",
+};
+
+const ProgressBadge = ({ value }: { value: StageProgress }) => (
+  <Badge variant="outline" className={PROGRESS_STYLES[value]}>
+    {STAGE_PROGRESS_LABELS[value] ?? value}
+  </Badge>
+);
+
+type MedicalAccess = {
+  applicationId: string;
+  /** MEDICAL_ASSESSMENTS_VIEW. */
+  canView: boolean;
+  /** canWrite(MEDICAL_ASSESSMENTS_MANAGE) and the application is open. */
+  canManage: boolean;
+  /** APPLICATIONS_MANAGE: open certificate scans. */
+  canViewScans: boolean;
+};
+
 const StageRow = ({
   stage,
   canConfirm,
   onConfirm,
+  medicalAccess,
 }: {
   stage: ApplicationStage;
   canConfirm: boolean;
   onConfirm: (stage: ApplicationStage) => void;
+  medicalAccess: MedicalAccess;
 }) => {
   const withdrawn = stage.vehicleClass?.status === "WITHDRAWN";
   const confirmable = canConfirm && canConfirmStage(stage);
   const followsWrittenTest =
     stage.stageType === "THEORY_TRAINING" && stage.configuredApplicability === "CONDITIONAL";
+  const isMedical = stage.stageType === "MEDICAL_ASSESSMENT";
+  const muted = stage.applicability === "EXEMPT" || stage.medical?.summaryCode === "NOT_REQUIRED";
 
   return (
-    <li className={cn("grid gap-2 border-b py-3 last:border-b-0", withdrawn && "opacity-60")}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="grid gap-1">
-          <span className="flex flex-wrap items-center gap-2 font-medium">
-            {stage.label}
-            <ApplicabilityBadge value={stage.applicability} />
-          </span>
-          <span className="text-muted-foreground text-xs">
-            {stage.kind === "OFFICIAL" ? "DMT step" : "School training"} · Pending
-            {followsWrittenTest && " · Follows the written test"}
-          </span>
-          {stage.resolvedApplicability && stage.determinedAt && (
-            <span className="text-muted-foreground text-xs">
-              Confirmed {formatDateTime(stage.determinedAt)}
-              {stage.determinedBy && ` by ${stage.determinedBy.fullName}`}
-              {stage.determinationNotes && ` · ${stage.determinationNotes}`}
+    <AccordionItem value={stage.id} className={cn(withdrawn && "opacity-60")}>
+      <div className="flex items-start gap-2">
+        <AccordionTrigger className="py-3 hover:no-underline">
+          <span className="grid gap-1">
+            <span className={cn("flex flex-wrap items-center gap-2 font-medium", muted && "text-muted-foreground")}>
+              {stage.label}
+              <ApplicabilityBadge value={stage.applicability} />
+              <ProgressBadge value={stage.progressStatus} />
             </span>
-          )}
-        </div>
-        {confirmable && (
-          <Button
-            size="sm"
-            variant={stage.needsDetermination ? "default" : "ghost"}
-            onClick={() => onConfirm(stage)}
-          >
-            {stage.needsDetermination ? (
-              <>
-                <ShieldQuestionIcon />
-                Confirm with DMT
-              </>
-            ) : (
-              "Change"
-            )}
+            <span className="text-muted-foreground text-xs font-normal">
+              {stage.kind === "OFFICIAL" ? "DMT step" : "School training"}
+              {followsWrittenTest && " · Follows the written test"}
+            </span>
+            {isMedical && stage.medical && <MedicalHeaderLine medical={stage.medical} />}
+          </span>
+        </AccordionTrigger>
+        {confirmable && stage.needsDetermination && (
+          <Button size="sm" className="mt-2.5" onClick={() => onConfirm(stage)}>
+            <ShieldQuestionIcon />
+            Confirm with DMT
           </Button>
         )}
       </div>
-      {stage.determinations.length > 0 && (
-        <Collapsible>
-          <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-1 text-xs">
-            <HistoryIcon className="size-3" aria-hidden />
-            History ({stage.determinations.length})
-            <ChevronDownIcon className="size-3 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="mt-2 grid gap-1.5 border-l pl-3">
-              {stage.determinations.map((d) => (
-                <li key={d.id} className="text-xs">
-                  <span className="font-medium">{DETERMINATION_LABELS[d.kind] ?? d.kind}</span>
-                  {d.resolvedApplicability && ` → ${STAGE_APPLICABILITY_LABELS[d.resolvedApplicability]}`}
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · {formatDateTime(d.createdAt)} · {d.actor.fullName}
-                  </span>
-                  {d.notes && <div className="text-muted-foreground">{d.notes}</div>}
-                </li>
-              ))}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
-    </li>
+      <AccordionContent className="grid gap-4">
+        {isMedical ? (
+          <MedicalStage
+            applicationId={medicalAccess.applicationId}
+            medical={stage.medical}
+            canView={medicalAccess.canView}
+            canManage={medicalAccess.canManage}
+            canViewScans={medicalAccess.canViewScans}
+          />
+        ) : (
+          <p className="text-muted-foreground text-xs">Progress for this step is tracked in a later module.</p>
+        )}
+        {(stage.resolvedApplicability && stage.determinedAt) || (confirmable && !stage.needsDetermination) ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {stage.resolvedApplicability && stage.determinedAt ? (
+              <span className="text-muted-foreground text-xs">
+                Confirmed {formatDateTime(stage.determinedAt)}
+                {stage.determinedBy && ` by ${stage.determinedBy.fullName}`}
+                {stage.determinationNotes && ` · ${stage.determinationNotes}`}
+              </span>
+            ) : (
+              <span />
+            )}
+            {confirmable && !stage.needsDetermination && (
+              <Button size="sm" variant="ghost" onClick={() => onConfirm(stage)}>
+                Change DMT answer
+              </Button>
+            )}
+          </div>
+        ) : null}
+        {stage.determinations.length > 0 && (
+          <Collapsible>
+            <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-1 text-xs">
+              <HistoryIcon className="size-3" aria-hidden />
+              DMT answers ({stage.determinations.length})
+              <ChevronDownIcon className="size-3 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <ul className="mt-2 grid gap-1.5 border-l pl-3">
+                {stage.determinations.map((d) => (
+                  <li key={d.id} className="text-xs">
+                    <span className="font-medium">{DETERMINATION_LABELS[d.kind] ?? d.kind}</span>
+                    {d.resolvedApplicability && ` → ${STAGE_APPLICABILITY_LABELS[d.resolvedApplicability]}`}
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {formatDateTime(d.createdAt)} · {d.actor.fullName}
+                    </span>
+                    {d.notes && <div className="text-muted-foreground">{d.notes}</div>}
+                  </li>
+                ))}
+              </ul>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+      </AccordionContent>
+    </AccordionItem>
   );
 };
 
@@ -281,28 +333,46 @@ const StageList = ({
   stages,
   canConfirm,
   onConfirm,
+  medicalAccess,
 }: {
   stages: ApplicationStage[];
   canConfirm: boolean;
   onConfirm: (stage: ApplicationStage) => void;
+  medicalAccess: MedicalAccess;
 }) => (
-  <ul>
+  // Several can be open at once.
+  <Accordion type="multiple">
     {stages.map((s) => (
-      <StageRow key={s.id} stage={s} canConfirm={canConfirm} onConfirm={onConfirm} />
+      <StageRow key={s.id} stage={s} canConfirm={canConfirm} onConfirm={onConfirm} medicalAccess={medicalAccess} />
     ))}
-  </ul>
+  </Accordion>
 );
 
 /** The application's steps; conditional ones are confirmed with the DMT. */
 export const StagesTab = ({
   applicationId,
   canConfirm,
+  canViewMedical,
+  canManageMedical,
+  canViewScans,
 }: {
   applicationId: string;
   /** APPLICATIONS_MANAGE and the application is open. */
   canConfirm: boolean;
+  /** MEDICAL_ASSESSMENTS_VIEW. */
+  canViewMedical: boolean;
+  /** canWrite(MEDICAL_ASSESSMENTS_MANAGE) and the application is open. */
+  canManageMedical: boolean;
+  /** APPLICATIONS_MANAGE: open certificate scans. */
+  canViewScans: boolean;
 }) => {
   const stages = useApplicationStages(applicationId);
+  const medicalAccess: MedicalAccess = {
+    applicationId,
+    canView: canViewMedical,
+    canManage: canManageMedical,
+    canViewScans,
+  };
   const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
 
   if (stages.isPending) {
@@ -329,9 +399,9 @@ export const StagesTab = ({
   return (
     <div className="grid gap-6">
       <p className="text-muted-foreground text-sm">
-        Steps of this application. Progress is tracked in later modules; for now every step is
-        pending. A stage to confirm with the DMT never means &ldquo;not needed&rdquo; until it&apos;s
-        confirmed.
+        Steps of this application. Open a step for its details. Progress is worked out from what&apos;s
+        recorded (the medical so far; other steps come in later modules). A stage to confirm with the
+        DMT never means &ldquo;not needed&rdquo; until it&apos;s confirmed.
       </p>
       {groups.shared.length > 0 && (
         <Card>
@@ -339,7 +409,7 @@ export const StagesTab = ({
             <CardTitle>Application</CardTitle>
           </CardHeader>
           <CardContent>
-            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} />
+            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} medicalAccess={medicalAccess} />
           </CardContent>
         </Card>
       )}
@@ -358,7 +428,7 @@ export const StagesTab = ({
             <CardDescription>Training and the practical test for this class.</CardDescription>
           </CardHeader>
           <CardContent>
-            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} />
+            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} medicalAccess={medicalAccess} />
           </CardContent>
         </Card>
       ))}

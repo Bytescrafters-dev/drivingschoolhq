@@ -16,6 +16,7 @@ import {
   fetchDocuments,
   fetchFinancialHistory,
   fetchFinancialSummary,
+  fetchMedicalAssessments,
   fetchStudentId,
 } from "@/lib/api/licence-applications";
 import { linkStaleTime } from "@/lib/customers";
@@ -181,5 +182,14 @@ export const useStudentIdCard = (id: string, enabled: boolean) =>
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry: noRetryOn4xx,
+  });
+
+/** Medical details and history; fetched while the medical item is open. */
+export const useMedicalAssessments = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.applications.medical(id),
+    queryFn: () => fetchMedicalAssessments(id),
+    enabled,
     retry: noRetryOn4xx,
   });

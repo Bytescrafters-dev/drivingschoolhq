@@ -139,6 +139,28 @@ const MESSAGES: Record<string, string> = {
     "This customer already has an open application in another branch.",
   APPLICATION_NOT_FOUND: "Application not found.",
   SCAN_CODE_INVALID: "That QR isn't a Student Training ID.",
+  // Medical assessment
+  MEDICAL_ASSESSMENT_DATE_IN_FUTURE: "The assessment date can't be in the future.",
+  CERTIFICATE_ISSUE_DATE_IN_FUTURE: "The certificate issue date can't be in the future.",
+  CERTIFICATE_DATES_INVALID: "The certificate expiry can't be before its issue date.",
+  DUPLICATE_MEDICAL_RESTRICTION: "The same restriction is listed twice for a class.",
+  MEDICAL_RESTRICTIONS_REQUIRED:
+    "Each class reported fit with restrictions needs a restriction, or tick \"details to follow\".",
+  MEDICAL_RESTRICTION_OUTCOME_MISMATCH: "Restrictions only apply to classes reported fit with restrictions.",
+  MEDICAL_RESTRICTION_CLASS_NOT_COVERED: "A restriction is for a class this result doesn't cover.",
+  MEDICAL_RESTRICTION_INSTRUCTIONS_REQUIRED: "Describe the restriction for \"Other\".",
+  MEDICAL_APPOINTMENT_TIME_REQUIRED: "Enter the appointment time. To drop the appointment, cancel it.",
+  APPLICATION_VEHICLE_CLASS_NOT_FOUND: "A class isn't on this application any more. It has been reloaded.",
+  VEHICLE_CLASS_NOT_ACTIVE: "A class was withdrawn from this application. It has been reloaded.",
+  MEDICAL_ASSESSMENT_NOT_FOUND: "This medical record no longer exists. The list has been reloaded.",
+  MEDICAL_ASSESSMENT_NOT_EDITABLE: "This appointment can't be changed any more. It has been reloaded.",
+  MEDICAL_ASSESSMENT_NOT_SCHEDULED: "This appointment isn't scheduled any more. It has been reloaded.",
+  MEDICAL_RESULT_ALREADY_FINAL: "A result was already recorded for this appointment. Correct it instead.",
+  MEDICAL_ASSESSMENT_NOT_CANCELLABLE: "This record can't be cancelled any more. It has been reloaded.",
+  MEDICAL_RESULT_NOT_RECORDED: "This record has no result to correct. It has been reloaded.",
+  MEDICAL_RESULT_ALREADY_CORRECTED: "This result was already corrected. Correct the newer record instead.",
+  MEDICAL_DOCUMENT_NOT_CONFIGURED:
+    "This application type has no medical certificate on its checklist, so it can't be ticked or scanned.",
   INVALID_APPLICATION_TRANSITION:
     "This application has changed status. It has been reloaded.",
   DMT_APPLICATION_DATE_IN_FUTURE: "The DMT date can't be in the future.",

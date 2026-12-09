@@ -738,7 +738,13 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         </TabsContent>
 
         <TabsContent value="stages" className="mt-4">
-          <StagesTab applicationId={a.id} canConfirm={open && canManage} />
+          <StagesTab
+            applicationId={a.id}
+            canConfirm={open && canManage}
+            canViewMedical={hasPermission(TenantPermission.MEDICAL_ASSESSMENTS_VIEW)}
+            canManageMedical={open && canWrite(TenantPermission.MEDICAL_ASSESSMENTS_MANAGE)}
+            canViewScans={hasPermission(TenantPermission.APPLICATIONS_MANAGE)}
+          />
         </TabsContent>
 
         <TabsContent value="documents" className="mt-4">

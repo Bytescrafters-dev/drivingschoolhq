@@ -31,6 +31,13 @@ import {
   setDmtApplicationDate,
   updateApplication,
   scanStudentId,
+  cancelMedical,
+  correctMedical,
+  markMedicalAttended,
+  recordMedicalResult,
+  recordPastMedical,
+  scheduleMedical,
+  updateMedical,
 } from "@/lib/api/licence-applications";
 import { createUpload, uploadToStorage } from "@/lib/api/files";
 import type { DocumentFileType } from "@/lib/licence-applications";
@@ -54,6 +61,10 @@ import type {
   RefundInput,
   ReverseEntryInput,
   ScanInput,
+  MedicalAppointmentInput,
+  MedicalAppointmentPatch,
+  MedicalDetails,
+  MedicalResultInput,
   UpdateApplicationInput,
 } from "@/types/licence-application";
 
@@ -79,6 +90,16 @@ const STALE_CODES = new Set([
   "REFUND_EXCEEDS_CREDIT",
   "LEDGER_ENTRY_ALREADY_REVERSED",
   "LEDGER_ENTRY_NOT_FOUND",
+  // Medical record changed underneath: reload the details.
+  "MEDICAL_ASSESSMENT_NOT_FOUND",
+  "MEDICAL_ASSESSMENT_NOT_EDITABLE",
+  "MEDICAL_ASSESSMENT_NOT_SCHEDULED",
+  "MEDICAL_RESULT_ALREADY_FINAL",
+  "MEDICAL_ASSESSMENT_NOT_CANCELLABLE",
+  "MEDICAL_RESULT_NOT_RECORDED",
+  "MEDICAL_RESULT_ALREADY_CORRECTED",
+  "VEHICLE_CLASS_NOT_ACTIVE",
+  "APPLICATION_VEHICLE_CLASS_NOT_FOUND",
 ]);
 
 /**
@@ -328,4 +349,109 @@ export const useScanStudentId = () => {
   return useMutation<Awaited<ReturnType<typeof scanStudentId>>, ApiError, ScanInput>({
     mutationFn: (input) => scanStudentId(branchId as string, input),
   });
+};
+
+// ── Medical assessment ─────────────────────────────────────────────────────
+
+/**
+ * Every medical write returns the details: store them, then refresh the rest
+ * (stages, eligibility/guidelines, documents, the detail).
+ */
+const useMedicalMutation = <TVariables>(
+  id: string,
+  mutationFn: (variables: TVariables) => Promise<MedicalDetails>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<MedicalDetails, ApiError, TVariables>({
+    mutationFn,
+    onSuccess: (details) => {
+      queryClient.setQueryData(queryKeys.applications.medical(id), details);
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.applications.all,
+        predicate: (q) => q.queryKey[1] !== "medical",
+      });
+    },
+    onError: (error) => refetchIfStale(queryClient, error),
+  });
+};
+
+export const useScheduleMedical = (id: string) =>
+  useMedicalMutation(id, (input: MedicalAppointmentInput) => scheduleMedical(id, input));
+
+export const useUpdateMedical = (id: string) =>
+  useMedicalMutation(id, ({ assessmentId, patch }: { assessmentId: string; patch: MedicalAppointmentPatch }) =>
+    updateMedical(id, assessmentId, patch),
+  );
+
+export const useMarkMedicalAttended = (id: string) =>
+  useMedicalMutation(id, (assessmentId: string) => markMedicalAttended(id, assessmentId));
+
+export const useCancelMedical = (id: string) =>
+  useMedicalMutation(id, ({ assessmentId, reason }: { assessmentId: string; reason: string }) =>
+    cancelMedical(id, assessmentId, reason),
+  );
+
+export type MedicalResultRequest =
+  | { mode: "record"; assessmentId: string; input: MedicalResultInput }
+  | { mode: "past"; input: MedicalResultInput & { requestId: string } }
+  | { mode: "correct"; assessmentId: string; input: MedicalResultInput & { requestId: string; reason: string } };
+
+/**
+ * Record / record past / correct. An optional certificate scan is uploaded
+ * first (APPLICATION_DOCUMENT); its fileId is kept by the caller so a retry
+ * doesn't upload again.
+ */
+export const useMedicalResult = (id: string) => {
+  const [step, setStep] = useState<ScanUploadStep | null>(null);
+  const mutation = useMedicalMutation(
+    id,
+    async ({
+      request,
+      file,
+      onUploaded,
+    }: {
+      request: MedicalResultRequest;
+      /** A new scan to upload, unless already uploaded (`input.certificateFileId`). */
+      file?: { file: File; contentType: DocumentFileType };
+      onUploaded?: (fileId: string) => void;
+    }) => {
+      try {
+        let input = request.input;
+        if (file && !input.certificateFileId) {
+          setStep("uploading");
+          const ticket = await createUpload({
+            purpose: "APPLICATION_DOCUMENT",
+            contentType: file.contentType,
+            sizeBytes: file.file.size,
+            fileName: file.file.name,
+          });
+          await uploadToStorage(ticket, file.file);
+          onUploaded?.(ticket.fileId);
+          input = { ...input, certificateFileId: ticket.fileId };
+        }
+        setStep("saving");
+        const send = () => {
+          switch (request.mode) {
+            case "record":
+              return recordMedicalResult(id, request.assessmentId, input);
+            case "past":
+              return recordPastMedical(id, { ...request.input, ...input });
+            case "correct":
+              return correctMedical(id, request.assessmentId, { ...request.input, ...input });
+          }
+        };
+        try {
+          return await send();
+        } catch (error) {
+          // The storage upload can take a moment to register.
+          if (getApiErrorCode(error) !== "FILE_NOT_UPLOADED") throw error;
+          await wait(1000);
+          return send();
+        }
+      } finally {
+        setStep(null);
+      }
+    },
+  );
+  return { ...mutation, step };
 };

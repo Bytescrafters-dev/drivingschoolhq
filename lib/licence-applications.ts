@@ -1,5 +1,9 @@
 import { lkrToCents } from "@/lib/utils";
-import { OPEN_STATUSES } from "@/shared/constants/licence-applications";
+import {
+  MEDICAL_CERTIFICATE_DOCUMENT_CODE,
+  MEDICAL_OUTCOME_LABELS,
+  OPEN_STATUSES,
+} from "@/shared/constants/licence-applications";
 import { COST_PATTERN } from "@/shared/constants/vehicles";
 import type {
   AdvancePaymentInput,
@@ -12,6 +16,15 @@ import type {
   DocumentFile,
   DocumentHistoryKind,
   DocumentProgress,
+  DocumentChecklist,
+  MedicalAssessment,
+  MedicalClassCurrent,
+  MedicalOutcome,
+  MedicalReasonCode,
+  MedicalResultInput,
+  MedicalStageSummary,
+  MedicalWarning,
+  RestrictionType,
   Guideline,
   AcknowledgementItem,
   HistoryItem,
@@ -553,6 +566,18 @@ export const describeObserved = (
     parts.push(plural(n("monthsHeld") as number, "month") + " held");
     used.add("monthsHeld");
   }
+  // Medical recency: guidance dates, never called an expiry unless printed.
+  const dates: [string, string][] = [
+    ["certificateIssuedDate", "Certificate issued"],
+    ["indicativeLatestSubmissionDate", "Submit to the DMT by (guide)"],
+    ["recordedExpiryDate", "Expiry printed on certificate"],
+  ];
+  for (const [key, label] of dates) {
+    if (key in observed) {
+      used.add(key);
+      if (typeof observed[key] === "string") parts.push(`${label} ${formatDate(observed[key] as string)}`);
+    }
+  }
   for (const [key, value] of Object.entries(observed)) {
     if (used.has(key) || value === null || value === undefined) continue;
     if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
@@ -581,6 +606,12 @@ export const missingInformation = (
     g.rule.ruleType === "EXISTING_LICENCE_REQUIRED"
   ) {
     return { text: "Add the existing licence, with the date each class was first obtained.", fix: "existingLicence" };
+  }
+  if (g.rule.ruleType === "MAXIMUM_MEDICAL_CERTIFICATE_AGE") {
+    return {
+      text: "Record the medical result for every class, with the certificate issue date (Stages tab).",
+      fix: null,
+    };
   }
   return { text: "Some information needed for this check is missing.", fix: null };
 };
@@ -743,4 +774,362 @@ export const scanErrorMessage = (code: string | undefined, status?: number): str
     default:
       return null;
   }
+};
+
+// ── Medical assessment (Chunk 10) ──────────────────────────────────────────
+
+const classList = (codes: string[]) => codes.join(", ");
+
+/** One reason in words: "Not fit for C", "Class B1 not covered". */
+export const medicalReasonText = (reason: { code: MedicalReasonCode; classCodes: string[] }): string => {
+  const codes = classList(reason.classCodes);
+  const forClasses = codes ? ` for ${codes}` : "";
+  switch (reason.code) {
+    case "NO_ASSESSMENT":
+      return "No assessment recorded";
+    case "APPOINTMENT_SCHEDULED":
+      return "Appointment scheduled";
+    case "AWAITING_RESULT":
+      return "Awaiting result";
+    case "CLASS_NOT_COVERED":
+      return reason.classCodes.length === 1
+        ? `Class ${codes} not covered`
+        : codes
+          ? `Classes ${codes} not covered`
+          : "Some classes not covered";
+    case "NOT_FIT_REPORTED":
+      return `Not fit${forClasses}`;
+    case "FURTHER_ASSESSMENT_REQUIRED":
+      return `Further assessment required${forClasses}`;
+    case "OUTCOME_UNKNOWN":
+      return `Outcome unknown${forClasses}`;
+    case "RESTRICTIONS_PENDING":
+      return `Restriction details pending${forClasses}`;
+    case "AUTHORITY_APPROVAL_PENDING":
+      return `Authority approval pending${forClasses}`;
+    case "CONFLICTING_RESULTS":
+      return `Conflicting results${forClasses}: review`;
+    default:
+      return "Needs attention";
+  }
+};
+
+export const medicalWarningText = (warning: MedicalWarning): string =>
+  warning === "REASSESSMENT_SCHEDULED"
+    ? "A reassessment is scheduled"
+    : "A reassessment is awaiting its result";
+
+/** The stage header's short text. */
+export const medicalSummaryText = (
+  medical: MedicalStageSummary,
+  formatDateTime: (iso: string) => string = (v) => v,
+): string => {
+  switch (medical.summaryCode) {
+    case "NO_ASSESSMENT":
+      return "No assessment recorded";
+    case "APPOINTMENT_SCHEDULED":
+      return medical.nextAppointmentAt
+        ? `Appointment on ${formatDateTime(medical.nextAppointmentAt)}`
+        : "Appointment scheduled";
+    case "AWAITING_RESULT":
+      return "Awaiting result";
+    case "ACTION_REQUIRED": {
+      const first = "reasons" in medical ? medical.reasons[0] : undefined;
+      if (first) return medicalReasonText(first);
+      return medical.uncoveredClassCodes.length > 0
+        ? medicalReasonText({ code: "CLASS_NOT_COVERED", classCodes: medical.uncoveredClassCodes })
+        : "Action required";
+    }
+    case "COMPLETED":
+      return "Completed";
+    case "NOT_REQUIRED":
+      return "Not required for this application";
+    case "PENDING_CONFIRMATION":
+      return "Confirm with the DMT whether a medical is needed";
+    default:
+      return "";
+  }
+};
+
+/** "Fit: A, B · Not fit: C · Not covered: B1" (catalogue order kept). */
+export const groupOutcomes = (
+  classes: Pick<MedicalClassCurrent, "code" | "current">[],
+): { label: string; outcome: MedicalOutcome | null; codes: string[] }[] => {
+  const groups = new Map<string, { label: string; outcome: MedicalOutcome | null; codes: string[] }>();
+  for (const c of classes) {
+    const outcome = c.current?.outcome ?? null;
+    const key = outcome ?? "NOT_COVERED";
+    const group = groups.get(key) ?? {
+      label: outcome ? MEDICAL_OUTCOME_LABELS[outcome] : "Not covered",
+      outcome,
+      codes: [],
+    };
+    group.codes.push(c.code);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+};
+
+/** The checklist's configured medical certificate item (current items only). */
+export const findMedicalCertificateItem = (checklist: Pick<DocumentChecklist, "items"> | undefined) =>
+  checklist?.items.find((d) => d.documentType?.code === MEDICAL_CERTIFICATE_DOCUMENT_CODE) ?? null;
+
+// ── Medical result form ────────────────────────────────────────────────────
+
+export type MedicalResultMode = "record" | "past" | "correct";
+
+export type MedicalClassRow = {
+  applicationVehicleClassId: string;
+  code: string;
+  selected: boolean;
+  outcome: MedicalOutcome | "";
+  notes: string;
+};
+
+export type MedicalRestrictionRow = {
+  /** "" = all selected classes. */
+  classId: string;
+  restrictionType: RestrictionType | "";
+  instructions: string;
+  authorityReference: string;
+};
+
+export type MedicalResultForm = {
+  assessmentDate: string;
+  provider: string;
+  location: string;
+  certificateNumber: string;
+  certificateIssuedDate: string;
+  certificateExpiryDate: string;
+  classes: MedicalClassRow[];
+  restrictions: MedicalRestrictionRow[];
+  restrictionDetailsPending: boolean;
+  notes: string;
+  markCollected: boolean;
+  collectionNotes: string;
+  /** Corrections only. */
+  reason: string;
+};
+
+export const emptyRestrictionRow = (): MedicalRestrictionRow => ({
+  classId: "",
+  restrictionType: "",
+  instructions: "",
+  authorityReference: "",
+});
+
+/** A new result: every current class ticked (staff confirm the coverage). */
+export const newResultDefaults = (
+  classes: Pick<MedicalClassCurrent, "applicationVehicleClassId" | "code">[],
+  prefill: { provider?: string | null; location?: string | null } = {},
+): MedicalResultForm => ({
+  assessmentDate: "",
+  provider: prefill.provider ?? "NTMI",
+  location: prefill.location ?? "",
+  certificateNumber: "",
+  certificateIssuedDate: "",
+  certificateExpiryDate: "",
+  classes: classes.map((c) => ({
+    applicationVehicleClassId: c.applicationVehicleClassId,
+    code: c.code,
+    selected: true,
+    outcome: "",
+    notes: "",
+  })),
+  restrictions: [],
+  restrictionDetailsPending: false,
+  notes: "",
+  markCollected: false,
+  collectionNotes: "",
+  reason: "",
+});
+
+/**
+ * A correction starts from the corrected record, limited to the current
+ * classes (a withdrawn class can't be recorded). Never from the customer's
+ * driving conditions.
+ */
+export const correctionDefaults = (
+  assessment: MedicalAssessment,
+  classes: Pick<MedicalClassCurrent, "applicationVehicleClassId" | "code">[],
+): MedicalResultForm => {
+  const results = new Map(assessment.classResults.map((r) => [r.applicationVehicleClassId, r]));
+  const currentIds = new Set(classes.map((c) => c.applicationVehicleClassId));
+  return {
+    ...newResultDefaults(classes, { provider: assessment.provider ?? "", location: assessment.location }),
+    assessmentDate: assessment.assessmentDate ?? "",
+    certificateNumber: assessment.certificate.number ?? "",
+    certificateIssuedDate: assessment.certificate.issuedDate ?? "",
+    certificateExpiryDate: assessment.certificate.expiryDate ?? "",
+    classes: classes.map((c) => {
+      const r = results.get(c.applicationVehicleClassId);
+      return {
+        applicationVehicleClassId: c.applicationVehicleClassId,
+        code: c.code,
+        selected: Boolean(r),
+        outcome: r?.outcome ?? "",
+        notes: r?.notes ?? "",
+      };
+    }),
+    restrictions: assessment.restrictions
+      .filter((r) => r.applicationVehicleClassId === null || currentIds.has(r.applicationVehicleClassId))
+      .map((r) => ({
+        classId: r.applicationVehicleClassId ?? "",
+        restrictionType: r.restrictionType,
+        instructions: r.instructions ?? "",
+        authorityReference: r.authorityReference ?? "",
+      })),
+    restrictionDetailsPending: assessment.restrictionDetailsPending,
+    notes: assessment.notes ?? "",
+  };
+};
+
+/** Selected classes reported "fit with restrictions". */
+export const restrictedClasses = (form: Pick<MedicalResultForm, "classes">) =>
+  form.classes.filter((c) => c.selected && c.outcome === "FIT_WITH_RESTRICTIONS");
+
+/** "All selected classes" only makes sense when every selected class is restricted. */
+export const canRestrictAll = (form: Pick<MedicalResultForm, "classes">) => {
+  const selected = form.classes.filter((c) => c.selected);
+  return selected.length > 0 && selected.every((c) => c.outcome === "FIT_WITH_RESTRICTIONS");
+};
+
+export type FormIssue = { path: (string | number)[]; message: string };
+
+/** The backend's rules, checked before sending (the backend still decides). */
+export const resultFormIssues = (
+  form: MedicalResultForm,
+  { today, mode }: { today: string; mode: MedicalResultMode },
+): FormIssue[] => {
+  const issues: FormIssue[] = [];
+  const date = /^\d{4}-\d{2}-\d{2}$/;
+  if (!date.test(form.assessmentDate)) {
+    issues.push({ path: ["assessmentDate"], message: "Enter the assessment date" });
+  } else if (form.assessmentDate > today) {
+    issues.push({ path: ["assessmentDate"], message: "The assessment date can't be in the future" });
+  }
+  if (form.certificateIssuedDate && form.certificateIssuedDate > today) {
+    issues.push({ path: ["certificateIssuedDate"], message: "The issue date can't be in the future" });
+  }
+  if (
+    form.certificateIssuedDate &&
+    form.certificateExpiryDate &&
+    form.certificateExpiryDate < form.certificateIssuedDate
+  ) {
+    issues.push({ path: ["certificateExpiryDate"], message: "The expiry can't be before the issue date" });
+  }
+
+  const selected = form.classes.filter((c) => c.selected);
+  if (selected.length === 0) {
+    issues.push({ path: ["classes"], message: "Tick at least one class the certificate covers" });
+  }
+  form.classes.forEach((c, i) => {
+    if (c.selected && !c.outcome) issues.push({ path: ["classes", i, "outcome"], message: "Choose the outcome" });
+  });
+
+  const restricted = restrictedClasses(form);
+  if (restricted.length > 0) {
+    const restrictedIds = new Set(restricted.map((c) => c.applicationVehicleClassId));
+    const allowAll = canRestrictAll(form);
+    const seen = new Set<string>();
+    form.restrictions.forEach((r, i) => {
+      if (!r.restrictionType) issues.push({ path: ["restrictions", i, "restrictionType"], message: "Choose the restriction" });
+      if (r.restrictionType === "OTHER" && !r.instructions.trim()) {
+        issues.push({ path: ["restrictions", i, "instructions"], message: "Describe the restriction" });
+      }
+      if (r.classId === "" ? !allowAll : !restrictedIds.has(r.classId)) {
+        issues.push({
+          path: ["restrictions", i, "classId"],
+          message: "Choose a class reported fit with restrictions",
+        });
+      }
+      const key = `${r.classId}|${r.restrictionType}`;
+      if (r.restrictionType && seen.has(key)) {
+        issues.push({ path: ["restrictions", i, "restrictionType"], message: "Listed twice" });
+      }
+      seen.add(key);
+    });
+    if (!form.restrictionDetailsPending) {
+      const coversAll = form.restrictions.some((r) => r.classId === "" && r.restrictionType);
+      const missing = restricted.filter(
+        (c) => !coversAll && !form.restrictions.some((r) => r.classId === c.applicationVehicleClassId && r.restrictionType),
+      );
+      if (missing.length > 0) {
+        issues.push({
+          path: ["restrictions"],
+          message: `Add a restriction for ${missing.map((c) => c.code).join(", ")}, or tick "details to follow"`,
+        });
+      }
+    }
+  }
+  if (mode === "correct" && !form.reason.trim()) {
+    issues.push({ path: ["reason"], message: "Say what was wrong" });
+  }
+  return issues;
+};
+
+const trimmedOrUndefined = (value: string) => {
+  const v = value.trim();
+  return v ? v : undefined;
+};
+
+/** The request body: trimmed, empty fields left out, restrictions only when relevant. */
+export const resultPayload = (
+  form: MedicalResultForm,
+  { certificateFileId, canCollect }: { certificateFileId?: string; canCollect: boolean },
+): MedicalResultInput => {
+  const restricted = restrictedClasses(form).length > 0;
+  const restrictions = restricted
+    ? form.restrictions
+        .filter((r) => r.restrictionType)
+        .map((r) => ({
+          applicationVehicleClassId: r.classId || null,
+          restrictionType: r.restrictionType as RestrictionType,
+          ...(trimmedOrUndefined(r.instructions) ? { instructions: trimmedOrUndefined(r.instructions) } : {}),
+          ...(trimmedOrUndefined(r.authorityReference) ? { authorityReference: trimmedOrUndefined(r.authorityReference) } : {}),
+        }))
+    : [];
+  const body: MedicalResultInput = {
+    assessmentDate: form.assessmentDate,
+    classResults: form.classes
+      .filter((c) => c.selected && c.outcome)
+      .map((c) => ({
+        applicationVehicleClassId: c.applicationVehicleClassId,
+        outcome: c.outcome as MedicalOutcome,
+        ...(trimmedOrUndefined(c.notes) ? { notes: trimmedOrUndefined(c.notes) } : {}),
+      })),
+  };
+  const text = {
+    provider: trimmedOrUndefined(form.provider),
+    location: trimmedOrUndefined(form.location),
+    certificateNumber: trimmedOrUndefined(form.certificateNumber),
+    certificateIssuedDate: trimmedOrUndefined(form.certificateIssuedDate),
+    certificateExpiryDate: trimmedOrUndefined(form.certificateExpiryDate),
+    notes: trimmedOrUndefined(form.notes),
+  };
+  for (const [key, value] of Object.entries(text)) {
+    if (value) (body as Record<string, unknown>)[key] = value;
+  }
+  if (restrictions.length > 0) body.restrictions = restrictions;
+  if (restricted && form.restrictionDetailsPending) body.restrictionDetailsPending = true;
+  if (canCollect && form.markCollected) {
+    const notes = trimmedOrUndefined(form.collectionNotes);
+    body.documentCollection = { markCollected: true, ...(notes ? { notes } : {}) };
+  }
+  if (certificateFileId) body.certificateFileId = certificateFileId;
+  return body;
+};
+
+/** PATCH body: only changed fields; a cleared text is sent as null. */
+export const appointmentPatch = (
+  before: { scheduledAt: string; appointmentReference: string | null; provider: string | null; location: string | null; notes: string | null },
+  after: { scheduledAt: string; appointmentReference: string; provider: string; location: string; notes: string },
+) => {
+  const patch: Record<string, string | null> = {};
+  if (after.scheduledAt !== before.scheduledAt) patch.scheduledAt = after.scheduledAt;
+  for (const key of ["appointmentReference", "provider", "location", "notes"] as const) {
+    const next = after[key].trim() || null;
+    if (next !== (before[key] ?? null)) patch[key] = next;
+  }
+  return patch;
 };

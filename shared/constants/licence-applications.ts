@@ -6,6 +6,11 @@ import type {
   EvaluationPoint,
   FinancialDisposition,
   GuidelineOutcome,
+  MedicalAssessmentStatus,
+  MedicalHistoryKind,
+  MedicalOutcome,
+  RestrictionType,
+  StageProgress,
   PaymentMethod,
   PriceReasonCode,
   Settlement,
@@ -117,3 +122,68 @@ export const CLASS_UNAVAILABLE_LABELS: Record<ClassUnavailableReason, string> = 
   VEHICLE_CLASS_NOT_OFFERED: "This branch doesn't offer this class",
   BRANCH_PROFILE_INCOMPLETE: "Record this branch's driving-school licence first",
 };
+
+// ── Medical assessment ─────────────────────────────────────────────────────
+// Software categories, not official NTMI wording.
+
+export const MEDICAL_OUTCOMES: MedicalOutcome[] = [
+  "FIT",
+  "FIT_WITH_RESTRICTIONS",
+  "NOT_FIT",
+  "FURTHER_ASSESSMENT_REQUIRED",
+  "UNKNOWN",
+];
+
+export const MEDICAL_OUTCOME_LABELS: Record<MedicalOutcome, string> = {
+  FIT: "Fit",
+  FIT_WITH_RESTRICTIONS: "Fit with restrictions",
+  NOT_FIT: "Not fit",
+  FURTHER_ASSESSMENT_REQUIRED: "Further assessment required",
+  UNKNOWN: "Outcome unknown",
+};
+
+export const RESTRICTION_TYPES: RestrictionType[] = [
+  "CORRECTIVE_LENSES_REQUIRED",
+  "HEARING_ASSISTANCE_REQUIRED",
+  "AUTOMATIC_TRANSMISSION_ONLY",
+  "ADAPTED_VEHICLE_REQUIRED",
+  "APPLICANT_OWNED_VEHICLE_REQUIRED",
+  "FURTHER_AUTHORITY_APPROVAL_REQUIRED",
+  "OTHER",
+];
+
+export const RESTRICTION_TYPE_LABELS: Record<RestrictionType, string> = {
+  CORRECTIVE_LENSES_REQUIRED: "Corrective lenses",
+  HEARING_ASSISTANCE_REQUIRED: "Hearing aid",
+  AUTOMATIC_TRANSMISSION_ONLY: "Automatic only",
+  ADAPTED_VEHICLE_REQUIRED: "Adapted vehicle",
+  APPLICANT_OWNED_VEHICLE_REQUIRED: "Own vehicle only",
+  FURTHER_AUTHORITY_APPROVAL_REQUIRED: "Authority approval needed",
+  OTHER: "Other",
+};
+
+export const MEDICAL_STATUS_LABELS: Record<MedicalAssessmentStatus, string> = {
+  SCHEDULED: "Appointment",
+  PENDING_RESULT: "Awaiting result",
+  RESULT_RECORDED: "Result recorded",
+  CANCELLED: "Cancelled",
+};
+
+export const MEDICAL_HISTORY_LABELS: Record<MedicalHistoryKind, string> = {
+  SCHEDULED: "Scheduled",
+  RESCHEDULED: "Rescheduled",
+  DETAILS_UPDATED: "Details updated",
+  MARKED_ATTENDED: "Attended",
+  RESULT_RECORDED: "Result recorded",
+  CANCELLED: "Cancelled",
+  CORRECTED: "Corrected",
+};
+
+export const STAGE_PROGRESS_LABELS: Record<StageProgress, string> = {
+  PENDING: "Pending",
+  IN_PROGRESS: "In progress",
+  COMPLETED: "Completed",
+};
+
+/** The checklist's configured medical certificate item. */
+export const MEDICAL_CERTIFICATE_DOCUMENT_CODE = "MEDICAL_CERTIFICATE";

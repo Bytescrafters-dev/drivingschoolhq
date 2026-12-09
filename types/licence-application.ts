@@ -514,6 +514,8 @@ export type ApplicationStage = {
   determinedAt: string | null;
   determinationNotes: string | null;
   determinations: StageDetermination[];
+  /** MEDICAL_ASSESSMENT only (Chunk 10). */
+  medical?: MedicalStageSummary | null;
 };
 
 export type StageDeterminationInput = {
@@ -685,4 +687,203 @@ export type ScanResult = {
   photo: { url: string; expiresAt: string } | null;
   vehicleClasses: CodeName[];
   branch: { name: string };
+};
+
+// ── Medical assessment (Chunk 10) ──────────────────────────────────────────
+
+/** Reported by the authority per class; there is no overall outcome. */
+export type MedicalOutcome =
+  | "FIT"
+  | "FIT_WITH_RESTRICTIONS"
+  | "NOT_FIT"
+  | "FURTHER_ASSESSMENT_REQUIRED"
+  | "UNKNOWN";
+
+export type MedicalSummaryCode =
+  | "NO_ASSESSMENT"
+  | "APPOINTMENT_SCHEDULED"
+  | "AWAITING_RESULT"
+  | "ACTION_REQUIRED"
+  | "COMPLETED"
+  | "NOT_REQUIRED"
+  | "PENDING_CONFIRMATION";
+
+export type MedicalReasonCode =
+  | "NO_ASSESSMENT"
+  | "APPOINTMENT_SCHEDULED"
+  | "AWAITING_RESULT"
+  | "CLASS_NOT_COVERED"
+  | "NOT_FIT_REPORTED"
+  | "FURTHER_ASSESSMENT_REQUIRED"
+  | "OUTCOME_UNKNOWN"
+  | "RESTRICTIONS_PENDING"
+  | "AUTHORITY_APPROVAL_PENDING"
+  | "CONFLICTING_RESULTS";
+
+export type MedicalWarning = "REASSESSMENT_SCHEDULED" | "REASSESSMENT_AWAITING_RESULT";
+
+export type RestrictionType =
+  | "CORRECTIVE_LENSES_REQUIRED"
+  | "HEARING_ASSISTANCE_REQUIRED"
+  | "AUTOMATIC_TRANSMISSION_ONLY"
+  | "ADAPTED_VEHICLE_REQUIRED"
+  | "APPLICANT_OWNED_VEHICLE_REQUIRED"
+  | "FURTHER_AUTHORITY_APPROVAL_REQUIRED"
+  | "OTHER";
+
+export type StageProgress = "PENDING" | "IN_PROGRESS" | "COMPLETED";
+
+/** What everyone with APPLICATIONS_VIEW gets. */
+type MedicalSummaryBase = {
+  /** null when the type has no medical stage (details response only). */
+  applicability: "REQUIRED" | "EXEMPT" | "CONDITIONAL" | null;
+  summaryCode: MedicalSummaryCode;
+  progressStatus: StageProgress;
+  requiredClassCount: number;
+  coveredClassCount: number;
+  uncoveredClassCodes: string[];
+  hasEffectiveRestrictions: boolean;
+  nextAppointmentAt: string | null;
+};
+
+/** Without MEDICAL_ASSESSMENTS_VIEW. */
+export type MedicalSummaryReduced = MedicalSummaryBase & { detailsHidden: true };
+
+export type MedicalSummaryFull = MedicalSummaryBase & {
+  detailsHidden?: false;
+  reasons: { code: MedicalReasonCode; classCodes: string[] }[];
+  warnings: MedicalWarning[];
+  requiresFurtherAssessment: boolean;
+  hasUnresolvedAuthorityRequirement: boolean;
+  certificateTiming: {
+    issuedDate: string | null;
+    /** Guidance ("submit to the DMT by"), never an expiry. */
+    indicativeLatestSubmissionDate: string | null;
+    /** Only an expiry the authority printed. */
+    recordedExpiryDate: string | null;
+  } | null;
+};
+
+export type MedicalStageSummary = MedicalSummaryReduced | MedicalSummaryFull;
+
+export type MedicalRestriction = {
+  id: string;
+  restrictionType: RestrictionType;
+  instructions: string | null;
+  authorityReference: string | null;
+};
+
+export type MedicalClassCurrent = {
+  applicationVehicleClassId: string;
+  code: string;
+  /** Two different results on the same date. */
+  conflict: boolean;
+  /** null = not covered. */
+  current: {
+    assessmentId: string;
+    outcome: MedicalOutcome;
+    assessmentDate: string;
+    certificateIssuedDate: string | null;
+    certificateExpiryDate: string | null;
+    restrictionDetailsPending: boolean;
+    restrictions: (MedicalRestriction & { appliesTo: "CLASS" | "ALL" })[];
+  } | null;
+};
+
+export type MedicalAssessmentStatus = "SCHEDULED" | "PENDING_RESULT" | "RESULT_RECORDED" | "CANCELLED";
+
+export type MedicalHistoryKind =
+  | "SCHEDULED"
+  | "RESCHEDULED"
+  | "DETAILS_UPDATED"
+  | "MARKED_ATTENDED"
+  | "RESULT_RECORDED"
+  | "CANCELLED"
+  | "CORRECTED";
+
+export type MedicalAssessment = {
+  id: string;
+  status: MedicalAssessmentStatus;
+  appointment: { scheduledAt: string; appointmentReference: string | null } | null;
+  provider: string | null;
+  location: string | null;
+  assessmentDate: string | null;
+  certificate: {
+    number: string | null;
+    issuedDate: string | null;
+    expiryDate: string | null;
+    file: { fileId: string; fileName: string; contentType: string; sizeBytes: number } | null;
+  };
+  classResults: {
+    applicationVehicleClassId: string;
+    code: string;
+    name: string;
+    classStatus: "ACTIVE" | "WITHDRAWN";
+    outcome: MedicalOutcome;
+    notes: string | null;
+  }[];
+  restrictions: (MedicalRestriction & { applicationVehicleClassId: string | null })[];
+  restrictionDetailsPending: boolean;
+  notes: string | null;
+  /** This record corrects another. */
+  correction: { supersedesAssessmentId: string; reason: string } | null;
+  /** This record was corrected. */
+  supersededByAssessmentId: string | null;
+  createdBy: PersonRef;
+  createdAt: string;
+  result: { recordedAt: string; recordedBy: PersonRef } | null;
+  cancellation: { at: string; by: PersonRef; reason: string } | null;
+  history: {
+    id: string;
+    kind: MedicalHistoryKind;
+    scheduledAt: string | null;
+    notes: string | null;
+    actor: PersonRef;
+    createdAt: string;
+  }[];
+};
+
+export type MedicalDetails = {
+  summary: MedicalSummaryFull & { classes: MedicalClassCurrent[] };
+  /** Newest first. */
+  assessments: MedicalAssessment[];
+};
+
+export type MedicalAppointmentInput = {
+  requestId: string;
+  scheduledAt: string;
+  appointmentReference?: string;
+  provider?: string;
+  location?: string;
+  notes?: string;
+};
+
+/** PATCH: null clears a text field; the time can't be cleared. */
+export type MedicalAppointmentPatch = {
+  scheduledAt?: string;
+  appointmentReference?: string | null;
+  provider?: string | null;
+  location?: string | null;
+  notes?: string | null;
+};
+
+export type MedicalResultInput = {
+  assessmentDate: string;
+  provider?: string;
+  location?: string;
+  certificateNumber?: string;
+  certificateIssuedDate?: string;
+  certificateExpiryDate?: string;
+  classResults: { applicationVehicleClassId: string; outcome: MedicalOutcome; notes?: string }[];
+  restrictions?: {
+    /** null/omitted = all covered classes. */
+    applicationVehicleClassId?: string | null;
+    restrictionType: RestrictionType;
+    instructions?: string;
+    authorityReference?: string;
+  }[];
+  restrictionDetailsPending?: boolean;
+  notes?: string;
+  documentCollection?: { markCollected: true; notes?: string };
+  certificateFileId?: string;
 };

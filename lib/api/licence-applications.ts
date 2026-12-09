@@ -28,6 +28,10 @@ import type {
   PriceRevisionInput,
   RefundInput,
   ReverseEntryInput,
+  MedicalAppointmentInput,
+  MedicalAppointmentPatch,
+  MedicalDetails,
+  MedicalResultInput,
   ScanInput,
   ScanResult,
   StudentIdCard,
@@ -241,4 +245,50 @@ export const scanStudentId = (branchId: string, input: ScanInput) =>
     method: "POST",
     body: json(input),
     branchId,
+  });
+
+// ── Medical assessment ─────────────────────────────────────────────────────
+// Every write returns the full details shape.
+
+const medicalPath = (id: string, suffix = "") => appPath(id, `/medical-assessments${suffix}`);
+const assessmentPath = (id: string, assessmentId: string, suffix = "") =>
+  medicalPath(id, `/${encodeURIComponent(assessmentId)}${suffix}`);
+
+export const fetchMedicalAssessments = (id: string) => apiFetch<MedicalDetails>(medicalPath(id));
+
+export const scheduleMedical = (id: string, input: MedicalAppointmentInput) =>
+  apiFetch<MedicalDetails>(medicalPath(id), { method: "POST", body: json(input) });
+
+export const updateMedical = (id: string, assessmentId: string, patch: MedicalAppointmentPatch) =>
+  apiFetch<MedicalDetails>(assessmentPath(id, assessmentId), { method: "PATCH", body: json(patch) });
+
+export const markMedicalAttended = (id: string, assessmentId: string) =>
+  apiFetch<MedicalDetails>(assessmentPath(id, assessmentId, "/mark-attended"), { method: "POST" });
+
+export const cancelMedical = (id: string, assessmentId: string, reason: string) =>
+  apiFetch<MedicalDetails>(assessmentPath(id, assessmentId, "/cancel"), {
+    method: "POST",
+    body: json({ reason }),
+  });
+
+/** The result of a scheduled / attended appointment. */
+export const recordMedicalResult = (id: string, assessmentId: string, input: MedicalResultInput) =>
+  apiFetch<MedicalDetails>(assessmentPath(id, assessmentId, "/record-result"), {
+    method: "POST",
+    body: json(input),
+  });
+
+/** An assessment that already happened (no appointment). */
+export const recordPastMedical = (id: string, input: MedicalResultInput & { requestId: string }) =>
+  apiFetch<MedicalDetails>(medicalPath(id, "/completed"), { method: "POST", body: json(input) });
+
+/** A new record replacing a recorded result; the old one stays as superseded. */
+export const correctMedical = (
+  id: string,
+  assessmentId: string,
+  input: MedicalResultInput & { requestId: string; reason: string },
+) =>
+  apiFetch<MedicalDetails>(assessmentPath(id, assessmentId, "/correct"), {
+    method: "POST",
+    body: json(input),
   });
