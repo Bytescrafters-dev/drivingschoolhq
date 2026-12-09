@@ -2,9 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangleIcon,
   ArchiveIcon,
+  ArrowRightIcon,
+  PauseIcon,
+  PlayIcon,
+  RocketIcon,
   BuildingIcon,
   InfoIcon,
   PencilIcon,
@@ -35,6 +40,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AMBER_ALERT } from "@/components/licences/expiry";
 import { FieldError, errorProps } from "@/components/common/field-error";
 import { NoPermissionState } from "@/components/common/no-permission-state";
@@ -48,6 +54,8 @@ import {
 import {
   useApplication,
   useApplicationConfiguration,
+  useApplicationStages,
+  useEligibility,
 } from "@/hooks/licence-applications/useLicenceApplications";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -63,7 +71,14 @@ import {
   formatDateTime,
   isValidCalendarDate,
 } from "@/lib/dates";
-import { closePermissions, isOpenStatus } from "@/lib/licence-applications";
+import {
+  activationReadiness,
+  closePermissions,
+  isOpenStatus,
+  resolveDetailTab,
+  stagesToConfirm,
+  type DetailTab,
+} from "@/lib/licence-applications";
 import { countryName } from "@/shared/constants/countries";
 import { CONDITION_LABELS, GENDER_LABELS } from "@/shared/constants/customers";
 import { districtLabel } from "@/shared/constants/districts";
@@ -78,6 +93,10 @@ import { CloseApplicationDialog, type CloseMode } from "./close-application-dial
 import { ChangeClassesDialog } from "./change-classes-dialog";
 import { EditLicenceDialog } from "./edit-draft-dialogs";
 import { PackageCard } from "./package-card";
+import { GuidelinesTab } from "./guidelines-tab";
+import { ActivateDialog, HoldDialog, ReadinessCard, ResumeDialog } from "./lifecycle";
+import { PaymentsTab } from "./payments-tab";
+import { StagesTab } from "./stages-tab";
 import { GuidelinesPanel, WhatYouNeedPanel } from "./requirements-panels";
 
 const Crumbs = ({ current }: { current: string }) => (
@@ -322,8 +341,30 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
   const { branchId } = useActiveBranch();
   const query = useApplication(canView ? applicationId : null);
   const configuration = useApplicationConfiguration(canView ? applicationId : null);
+  // Everyone may see stages; also drives the "confirm with the DMT" notice.
+  const stages = useApplicationStages(applicationId, canView);
+  // Readiness for activation: only drafts, only for those who can activate.
+  const eligibility = useEligibility(
+    applicationId,
+    query.data?.application.status === "DRAFT" && hasPermission(TenantPermission.APPLICATIONS_MANAGE),
+  );
+  const [lifecycle, setLifecycle] = useState<"activate" | "hold" | "resume" | null>(null);
+  // Guidelines a refused activation named (highlighted on the Guidelines tab).
+  const [requiredKeys, setRequiredKeys] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<"classes" | "licence" | null>(null);
   const [closeMode, setCloseMode] = useState<CloseMode | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  /** The tab lives in `?tab=` (overview is the default, so it's omitted). */
+  const showTab = (tab: DetailTab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "overview") params.delete("tab");
+    else params.set("tab", tab);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
 
   if (!canView) {
     return <NoPermissionState message="Ask your school owner or admin for access to licence applications." />;
@@ -379,6 +420,26 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
   const canViewFinance = hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW);
   const canRevisePrice = canWrite(TenantPermission.APPLICATION_PRICE_REVISE);
   const canChangeClasses = open && canManage;
+  // Only with finance access and when the backend sent the figures.
+  const showPayments = canViewFinance && Boolean(financialSummary);
+  // Guideline results show age and height evidence: managers and front desk only.
+  const showGuidelines = hasPermission(TenantPermission.APPLICATIONS_MANAGE);
+  const visibleTabs: DetailTab[] = [
+    "overview",
+    "stages",
+    ...(showGuidelines ? (["guidelines"] as const) : []),
+    ...(showPayments ? (["payments"] as const) : []),
+  ];
+  const tab = resolveDetailTab(searchParams.get("tab"), visibleTabs);
+  const toConfirm = open && stages.data ? stagesToConfirm(stages.data) : 0;
+  const canActivate = draft && canManage;
+  const canHold = a.status === "ACTIVE" && canManage;
+  const canResume = a.status === "ON_HOLD" && canManage;
+  const readiness = activationReadiness({
+    settlement: showPayments && financialSummary ? financialSummary.settlement : null,
+    hasPhoto: Boolean(a.applicantSnapshot.photo),
+    acknowledgementsMissing: eligibility.data?.acknowledgementsMissing ?? null,
+  });
   const { canCancel, canAbandon } = closePermissions(a.status, { canManage, canAdmin });
   const config = configuration.data;
   const classCodes = a.vehicleClasses
@@ -402,8 +463,26 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
             Created {formatDateTime(a.createdAt)} by {a.createdBy.fullName}
           </p>
         </div>
-        {(canCancel || canAbandon) && (
+        {(canCancel || canAbandon || canActivate || canHold || canResume) && (
           <div className="flex flex-wrap gap-2">
+            {canActivate && (
+              <Button onClick={() => setLifecycle("activate")} disabled={readiness.blocked}>
+                <RocketIcon />
+                Activate
+              </Button>
+            )}
+            {canHold && (
+              <Button variant="outline" onClick={() => setLifecycle("hold")}>
+                <PauseIcon />
+                Put on hold
+              </Button>
+            )}
+            {canResume && (
+              <Button onClick={() => setLifecycle("resume")}>
+                <PlayIcon />
+                Resume
+              </Button>
+            )}
             {canCancel && (
               <Button variant="outline" className="text-destructive" onClick={() => setCloseMode("cancel")}>
                 <XCircleIcon />
@@ -419,6 +498,16 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
           </div>
         )}
       </div>
+
+      {a.status === "ON_HOLD" && (
+        <Alert className={AMBER_ALERT}>
+          <PauseIcon />
+          <AlertTitle>
+            On hold{a.heldAt ? ` since ${formatDateTime(a.heldAt)}` : ""}
+          </AlertTitle>
+          {a.holdReason && <AlertDescription>{a.holdReason}</AlertDescription>}
+        </Alert>
+      )}
 
       {a.branch.id !== branchId && (
         // Never switch the user's working branch for this.
@@ -454,124 +543,195 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         </Alert>
       ))}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <div className="grid gap-6">
-          <ApplicantCard application={a} canRefresh={canEditDraft} />
+      <Tabs value={tab} onValueChange={(v) => showTab(v as DetailTab)}>
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="stages">
+            Stages
+            {toConfirm > 0 && (
+              <span className="rounded-full bg-amber-500 px-1.5 text-[0.65rem] leading-4 font-semibold text-white">
+                {toConfirm}
+              </span>
+            )}
+          </TabsTrigger>
+          {showGuidelines && <TabsTrigger value="guidelines">Guidelines</TabsTrigger>}
+          {showPayments && <TabsTrigger value="payments">Payments</TabsTrigger>}
+        </TabsList>
 
-          {canViewFinance && financialSummary && (
-            <PackageCard
+        <TabsContent value="overview" className="mt-4 grid gap-6">
+          {canActivate && (
+            <ReadinessCard
               application={a}
-              summary={financialSummary}
-              canAgreePrice={open && canRevisePrice}
+              items={readiness.items}
+              blocked={readiness.blocked}
+              acknowledgementsMissing={eligibility.data?.acknowledgementsMissing ?? null}
+              onShowGuidelines={() => showTab("guidelines")}
+              onShowPayments={showPayments ? () => showTab("payments") : undefined}
+              onActivate={() => setLifecycle("activate")}
             />
           )}
+          {toConfirm > 0 && (
+            <Alert className={AMBER_ALERT}>
+              <AlertTriangleIcon />
+              <AlertTitle>
+                {toConfirm} stage{toConfirm === 1 ? "" : "s"} to confirm with the DMT
+              </AlertTitle>
+              <AlertDescription>
+                <Button variant="link" size="sm" className="h-auto p-0" onClick={() => showTab("stages")}>
+                  Open stages
+                  <ArrowRightIcon />
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+            <div className="grid gap-6">
+              <ApplicantCard application={a} canRefresh={canEditDraft} />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Requested classes</CardTitle>
-              {canChangeClasses && config && (
-                <CardAction>
-                  <Button variant="ghost" size="sm" onClick={() => setDialog("classes")}>
-                    <PencilIcon />
-                    Change classes
-                  </Button>
-                </CardAction>
-              )}
-            </CardHeader>
-            <CardContent>
-              <ul className="flex flex-wrap gap-2">
-                {a.vehicleClasses.map((c) => (
-                  <li key={c.id}>
-                    <Badge
-                      variant="outline"
-                      className={c.status === "WITHDRAWN" ? "text-muted-foreground" : undefined}
-                      title={c.vehicleClass.name}
-                    >
-                      <span className={c.status === "WITHDRAWN" ? "font-mono line-through" : "font-mono"}>
-                        {c.vehicleClass.code}
-                      </span>
-                      <span className={c.status === "WITHDRAWN" ? "font-normal line-through" : "font-normal"}>
-                        {c.vehicleClass.name}
-                      </span>
-                      {c.status === "WITHDRAWN" ? (
-                        <span className="font-normal">
-                          · withdrawn{c.withdrawnAt ? ` ${formatDate(c.withdrawnAt)}` : ""}
-                        </span>
-                      ) : (
-                        c.status !== "ACTIVE" && (
-                          <span className="text-muted-foreground font-normal">· {c.status.toLowerCase()}</span>
-                        )
-                      )}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          {config?.collectsExistingLicence && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Existing licence</CardTitle>
-                {canEditDraft && (
-                  <CardAction>
-                    <Button variant="ghost" size="sm" onClick={() => setDialog("licence")}>
-                      <PencilIcon />
-                      {a.existingLicence ? "Edit" : "Add"}
+              {showPayments && financialSummary && (
+                <PackageCard
+                  application={a}
+                  summary={financialSummary}
+                  canAgreePrice={open && canRevisePrice}
+                  footer={
+                    <Button variant="link" size="sm" className="h-auto p-0" onClick={() => showTab("payments")}>
+                      Payments and history
+                      <ArrowRightIcon />
                     </Button>
-                  </CardAction>
-                )}
-              </CardHeader>
-              <CardContent>
-                {a.existingLicence ? (
-                  <dl className="grid gap-4 sm:grid-cols-3">
-                    <Field label="Licence number">{orDash(a.existingLicence.licenceNumber)}</Field>
-                    <Field label="Current card issued">
-                      {a.existingLicence.currentCardIssuedAt
-                        ? formatCalendarDate(a.existingLicence.currentCardIssuedAt)
-                        : "—"}
-                    </Field>
-                    <Field label="Expires">
-                      {a.existingLicence.expiresAt ? formatCalendarDate(a.existingLicence.expiresAt) : "—"}
-                    </Field>
-                    <div className="sm:col-span-3">
-                      <Field label="Classes held">
-                        {a.existingLicence.classes.length === 0
-                          ? "—"
-                          : a.existingLicence.classes
-                              .map(
-                                (c) =>
-                                  `${c.vehicleClass.code}${
-                                    c.firstObtainedAt ? ` (since ${formatCalendarDate(c.firstObtainedAt)})` : ""
-                                  }`,
-                              )
-                              .join(", ")}
-                      </Field>
-                    </div>
-                  </dl>
-                ) : (
-                  <p className="text-muted-foreground text-sm">Not recorded.</p>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                  }
+                />
+              )}
 
-          <DmtDateCard application={a} canEdit={open && canManage} />
-        </div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Requested classes</CardTitle>
+                  {canChangeClasses && config && (
+                    <CardAction>
+                      <Button variant="ghost" size="sm" onClick={() => setDialog("classes")}>
+                        <PencilIcon />
+                        Change classes
+                      </Button>
+                    </CardAction>
+                  )}
+                </CardHeader>
+                <CardContent>
+                  <ul className="flex flex-wrap gap-2">
+                    {a.vehicleClasses.map((c) => (
+                      <li key={c.id}>
+                        <Badge
+                          variant="outline"
+                          className={c.status === "WITHDRAWN" ? "text-muted-foreground" : undefined}
+                          title={c.vehicleClass.name}
+                        >
+                          <span className={c.status === "WITHDRAWN" ? "font-mono line-through" : "font-mono"}>
+                            {c.vehicleClass.code}
+                          </span>
+                          <span className={c.status === "WITHDRAWN" ? "font-normal line-through" : "font-normal"}>
+                            {c.vehicleClass.name}
+                          </span>
+                          {c.status === "WITHDRAWN" ? (
+                            <span className="font-normal">
+                              · withdrawn{c.withdrawnAt ? ` ${formatDate(c.withdrawnAt)}` : ""}
+                            </span>
+                          ) : (
+                            c.status !== "ACTIVE" && (
+                              <span className="text-muted-foreground font-normal">· {c.status.toLowerCase()}</span>
+                            )
+                          )}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
 
-        <div className="grid gap-6">
-          {configuration.isPending ? (
-            <Skeleton className="h-64 w-full" />
-          ) : configuration.isError ? (
-            <p className="text-muted-foreground text-sm">Couldn&apos;t load the requirements.</p>
-          ) : (
-            <>
-              <GuidelinesPanel config={configuration.data} selectedCodes={classCodes} />
-              <WhatYouNeedPanel config={configuration.data} />
-            </>
-          )}
-        </div>
-      </div>
+              {config?.collectsExistingLicence && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Existing licence</CardTitle>
+                    {canEditDraft && (
+                      <CardAction>
+                        <Button variant="ghost" size="sm" onClick={() => setDialog("licence")}>
+                          <PencilIcon />
+                          {a.existingLicence ? "Edit" : "Add"}
+                        </Button>
+                      </CardAction>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    {a.existingLicence ? (
+                      <dl className="grid gap-4 sm:grid-cols-3">
+                        <Field label="Licence number">{orDash(a.existingLicence.licenceNumber)}</Field>
+                        <Field label="Current card issued">
+                          {a.existingLicence.currentCardIssuedAt
+                            ? formatCalendarDate(a.existingLicence.currentCardIssuedAt)
+                            : "—"}
+                        </Field>
+                        <Field label="Expires">
+                          {a.existingLicence.expiresAt ? formatCalendarDate(a.existingLicence.expiresAt) : "—"}
+                        </Field>
+                        <div className="sm:col-span-3">
+                          <Field label="Classes held">
+                            {a.existingLicence.classes.length === 0
+                              ? "—"
+                              : a.existingLicence.classes
+                                  .map(
+                                    (c) =>
+                                      `${c.vehicleClass.code}${
+                                        c.firstObtainedAt ? ` (since ${formatCalendarDate(c.firstObtainedAt)})` : ""
+                                      }`,
+                                  )
+                                  .join(", ")}
+                          </Field>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className="text-muted-foreground text-sm">Not recorded.</p>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              <DmtDateCard application={a} canEdit={open && canManage} />
+            </div>
+
+            <div className="grid gap-6">
+              {configuration.isPending ? (
+                <Skeleton className="h-64 w-full" />
+              ) : configuration.isError ? (
+                <p className="text-muted-foreground text-sm">Couldn&apos;t load the requirements.</p>
+              ) : (
+                <>
+                  <GuidelinesPanel config={configuration.data} selectedCodes={classCodes} />
+                  <WhatYouNeedPanel config={configuration.data} />
+                </>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="stages" className="mt-4">
+          <StagesTab applicationId={a.id} canConfirm={open && canManage} />
+        </TabsContent>
+
+        {showGuidelines && (
+          <TabsContent value="guidelines" className="mt-4">
+            <GuidelinesTab
+              applicationId={a.id}
+              customerId={a.customer.id}
+              canAcknowledge={open && canManage}
+              requiredKeys={requiredKeys}
+              onShowOverview={() => showTab("overview")}
+            />
+          </TabsContent>
+        )}
+
+        {showPayments && financialSummary && (
+          <TabsContent value="payments" className="mt-4">
+            <PaymentsTab application={a} summary={financialSummary} />
+          </TabsContent>
+        )}
+      </Tabs>
 
       {config && (
         <ChangeClassesDialog
@@ -587,6 +747,25 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         application={a}
         open={canEditDraft && dialog === "licence"}
         onOpenChange={(o) => !o && setDialog(null)}
+      />
+      <ActivateDialog
+        application={a}
+        open={canActivate && lifecycle === "activate"}
+        onOpenChange={(o) => !o && setLifecycle(null)}
+        onMissingAcknowledgements={(keys) => {
+          setRequiredKeys(keys);
+          showTab("guidelines");
+        }}
+      />
+      <HoldDialog
+        application={a}
+        open={canHold && lifecycle === "hold"}
+        onOpenChange={(o) => !o && setLifecycle(null)}
+      />
+      <ResumeDialog
+        application={a}
+        open={canResume && lifecycle === "resume"}
+        onOpenChange={(o) => !o && setLifecycle(null)}
       />
       <CloseApplicationDialog
         application={a}

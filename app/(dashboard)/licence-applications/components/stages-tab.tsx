@@ -1,0 +1,387 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDownIcon, HistoryIcon, ShieldQuestionIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { FieldError, errorProps } from "@/components/common/field-error";
+import { FormErrorAlert } from "@/components/common/form-feedback";
+import { useConfirmStage } from "@/hooks/licence-applications/useApplicationMutations";
+import { useApplicationStages } from "@/hooks/licence-applications/useLicenceApplications";
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+  isGloballyHandledError,
+} from "@/lib/api/error-messages";
+import { formatDateTime } from "@/lib/dates";
+import { canConfirmStage, groupStages } from "@/lib/licence-applications";
+import { cn } from "@/lib/utils";
+import { STAGE_APPLICABILITY_LABELS } from "@/shared/constants/licence-applications";
+import type {
+  ApplicationStage,
+  StageApplicability,
+  StageDetermination,
+} from "@/types/licence-application";
+
+export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
+  const label = STAGE_APPLICABILITY_LABELS[value];
+  switch (value) {
+    case "REQUIRED":
+      return <Badge variant="outline">{label}</Badge>;
+    case "OPTIONAL":
+      return (
+        <Badge className="border-transparent bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200">
+          {label}
+        </Badge>
+      );
+    case "EXEMPT":
+      return <Badge variant="secondary">{label}</Badge>;
+    case "CONDITIONAL":
+      return (
+        <Badge className="border-transparent bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+          {label}
+        </Badge>
+      );
+  }
+};
+
+const DETERMINATION_LABELS: Record<StageDetermination["kind"], string> = {
+  CONFIRMED: "Confirmed",
+  FOLLOWED_WRITTEN_TEST: "Followed the written test",
+  RESET: "Reset — classes or existing licence changed",
+};
+
+const StageRow = ({
+  stage,
+  canConfirm,
+  onConfirm,
+}: {
+  stage: ApplicationStage;
+  canConfirm: boolean;
+  onConfirm: (stage: ApplicationStage) => void;
+}) => {
+  const withdrawn = stage.vehicleClass?.status === "WITHDRAWN";
+  const confirmable = canConfirm && canConfirmStage(stage);
+  const followsWrittenTest =
+    stage.stageType === "THEORY_TRAINING" && stage.configuredApplicability === "CONDITIONAL";
+
+  return (
+    <li className={cn("grid gap-2 border-b py-3 last:border-b-0", withdrawn && "opacity-60")}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="grid gap-1">
+          <span className="flex flex-wrap items-center gap-2 font-medium">
+            {stage.label}
+            <ApplicabilityBadge value={stage.applicability} />
+          </span>
+          <span className="text-muted-foreground text-xs">
+            {stage.kind === "OFFICIAL" ? "DMT step" : "School training"} · Pending
+            {followsWrittenTest && " · Follows the written test"}
+          </span>
+          {stage.resolvedApplicability && stage.determinedAt && (
+            <span className="text-muted-foreground text-xs">
+              Confirmed {formatDateTime(stage.determinedAt)}
+              {stage.determinedBy && ` by ${stage.determinedBy.fullName}`}
+              {stage.determinationNotes && ` · ${stage.determinationNotes}`}
+            </span>
+          )}
+        </div>
+        {confirmable && (
+          <Button
+            size="sm"
+            variant={stage.needsDetermination ? "default" : "ghost"}
+            onClick={() => onConfirm(stage)}
+          >
+            {stage.needsDetermination ? (
+              <>
+                <ShieldQuestionIcon />
+                Confirm with DMT
+              </>
+            ) : (
+              "Change"
+            )}
+          </Button>
+        )}
+      </div>
+      {stage.determinations.length > 0 && (
+        <Collapsible>
+          <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-1 text-xs">
+            <HistoryIcon className="size-3" aria-hidden />
+            History ({stage.determinations.length})
+            <ChevronDownIcon className="size-3 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="mt-2 grid gap-1.5 border-l pl-3">
+              {stage.determinations.map((d) => (
+                <li key={d.id} className="text-xs">
+                  <span className="font-medium">{DETERMINATION_LABELS[d.kind] ?? d.kind}</span>
+                  {d.resolvedApplicability && ` → ${STAGE_APPLICABILITY_LABELS[d.resolvedApplicability]}`}
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {formatDateTime(d.createdAt)} · {d.actor.fullName}
+                  </span>
+                  {d.notes && <div className="text-muted-foreground">{d.notes}</div>}
+                </li>
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </li>
+  );
+};
+
+// ── Confirm with the DMT ───────────────────────────────────────────────────
+
+const ConfirmForm = ({
+  applicationId,
+  stage,
+  onDone,
+}: {
+  applicationId: string;
+  stage: ApplicationStage;
+  onDone: () => void;
+}) => {
+  const confirm = useConfirmStage(applicationId);
+  const [value, setValue] = useState<"REQUIRED" | "EXEMPT" | "">(
+    stage.resolvedApplicability === "REQUIRED" || stage.resolvedApplicability === "EXEMPT"
+      ? stage.resolvedApplicability
+      : "",
+  );
+  const [notes, setNotes] = useState("");
+  const [errors, setErrors] = useState<{ value?: string; notes?: string }>({});
+
+  const submit = () => {
+    const trimmed = notes.trim();
+    const next = {
+      value: value ? undefined : "Choose what the DMT said",
+      notes: trimmed ? undefined : "Say how it was confirmed",
+    };
+    setErrors(next);
+    if (!value || !trimmed) return;
+    confirm.mutate(
+      { stageId: stage.id, applicability: value, notes: trimmed },
+      {
+        onSuccess: () => {
+          toast.success(`${stage.label}: ${STAGE_APPLICABILITY_LABELS[value]}`);
+          onDone();
+        },
+        onError: (e) => {
+          const code = getApiErrorCode(e);
+          if (code === "REASON_REQUIRED" || code === "VALIDATION_FAILED") {
+            setErrors({ notes: getApiErrorMessage(e) ?? undefined });
+          } else if (isGloballyHandledError(e)) onDone();
+          else if (
+            code === "STAGE_NOT_CONDITIONAL" ||
+            code === "STAGE_FOLLOWS_WRITTEN_TEST" ||
+            code === "STAGE_CLASS_WITHDRAWN" ||
+            code === "APPLICATION_STAGE_NOT_FOUND" ||
+            code === "INVALID_APPLICATION_TRANSITION" ||
+            code === "BRANCH_CLOSED"
+          ) {
+            toast.error(getApiErrorMessage(e));
+            onDone();
+          }
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="grid gap-5">
+      <div className="grid gap-2">
+        <span className="text-sm font-medium" id="stage-answer-label">
+          The DMT says this stage is
+        </span>
+        <RadioGroup
+          aria-labelledby="stage-answer-label"
+          value={value}
+          onValueChange={(v) => setValue(v as "REQUIRED" | "EXEMPT")}
+          disabled={confirm.isPending}
+          className="gap-2"
+          aria-describedby={errors.value ? "stage-answer-error" : undefined}
+        >
+          <div className="flex items-start gap-2">
+            <RadioGroupItem id="stage-required" value="REQUIRED" className="mt-0.5" />
+            <Label htmlFor="stage-required" className="grid gap-0.5 font-normal">
+              Required
+              {stage.stageType === "WRITTEN_TEST" && (
+                <span className="text-muted-foreground text-xs">Written test training becomes offered.</span>
+              )}
+            </Label>
+          </div>
+          <div className="flex items-start gap-2">
+            <RadioGroupItem id="stage-exempt" value="EXEMPT" className="mt-0.5" />
+            <Label htmlFor="stage-exempt" className="grid gap-0.5 font-normal">
+              Not needed (exempt)
+              {stage.stageType === "WRITTEN_TEST" && (
+                <span className="text-muted-foreground text-xs">Written test training isn&apos;t needed either.</span>
+              )}
+            </Label>
+          </div>
+        </RadioGroup>
+        <FieldError id="stage-answer-error" message={errors.value} />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="stage-notes">How was it confirmed?</Label>
+        <Textarea
+          id="stage-notes"
+          rows={2}
+          maxLength={1000}
+          placeholder="e.g. DMT Werahera counter, 8 Dec, ref 77"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          disabled={confirm.isPending}
+          {...errorProps("stage-notes-error", errors.notes)}
+        />
+        <FieldError id="stage-notes-error" message={errors.notes} />
+      </div>
+      <FormErrorAlert
+        error={["REASON_REQUIRED", "VALIDATION_FAILED"].includes(getApiErrorCode(confirm.error) ?? "") ? null : confirm.error}
+      />
+      <DialogFooter>
+        <Button variant="outline" onClick={onDone} disabled={confirm.isPending}>
+          Cancel
+        </Button>
+        <Button onClick={submit} disabled={confirm.isPending}>
+          Save
+        </Button>
+      </DialogFooter>
+    </div>
+  );
+};
+
+// ── Tab ────────────────────────────────────────────────────────────────────
+
+const StageList = ({
+  stages,
+  canConfirm,
+  onConfirm,
+}: {
+  stages: ApplicationStage[];
+  canConfirm: boolean;
+  onConfirm: (stage: ApplicationStage) => void;
+}) => (
+  <ul>
+    {stages.map((s) => (
+      <StageRow key={s.id} stage={s} canConfirm={canConfirm} onConfirm={onConfirm} />
+    ))}
+  </ul>
+);
+
+/** The application's steps; conditional ones are confirmed with the DMT. */
+export const StagesTab = ({
+  applicationId,
+  canConfirm,
+}: {
+  applicationId: string;
+  /** APPLICATIONS_MANAGE and the application is open. */
+  canConfirm: boolean;
+}) => {
+  const stages = useApplicationStages(applicationId);
+  const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
+
+  if (stages.isPending) {
+    return (
+      <div className="grid gap-3" aria-busy="true">
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <span className="sr-only">Loading stages</span>
+      </div>
+    );
+  }
+  if (stages.isError) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center">
+        <p className="font-medium">Couldn&apos;t load the stages</p>
+        <Button variant="outline" onClick={() => stages.refetch()} disabled={stages.isFetching}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  const groups = groupStages(stages.data);
+  return (
+    <div className="grid gap-6">
+      <p className="text-muted-foreground text-sm">
+        Steps of this application. Progress is tracked in later modules; for now every step is
+        pending. A stage to confirm with the DMT never means &ldquo;not needed&rdquo; until it&apos;s
+        confirmed.
+      </p>
+      {groups.shared.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Application</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} />
+          </CardContent>
+        </Card>
+      )}
+      {groups.classes.map((g) => (
+        <Card key={g.vehicleClass.applicationVehicleClassId} className={g.vehicleClass.status === "WITHDRAWN" ? "opacity-70" : undefined}>
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              <span className={cn("font-mono", g.vehicleClass.status === "WITHDRAWN" && "line-through")}>
+                {g.vehicleClass.code}
+              </span>
+              <span className={cn("font-normal", g.vehicleClass.status === "WITHDRAWN" && "line-through")}>
+                {g.vehicleClass.name}
+              </span>
+              {g.vehicleClass.status === "WITHDRAWN" && <Badge variant="secondary">Withdrawn</Badge>}
+            </CardTitle>
+            <CardDescription>Training and the practical test for this class.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} />
+          </CardContent>
+        </Card>
+      ))}
+
+      <Dialog open={Boolean(confirming)} onOpenChange={(o) => !o && setConfirming(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{confirming?.label}: confirm with the DMT</DialogTitle>
+            <DialogDescription>
+              Record what the DMT confirmed for this application. Earlier answers stay in the
+              history.
+            </DialogDescription>
+          </DialogHeader>
+          {confirming && (
+            <ConfirmForm
+              key={confirming.id}
+              applicationId={applicationId}
+              stage={confirming}
+              onDone={() => setConfirming(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};

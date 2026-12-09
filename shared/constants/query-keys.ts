@@ -67,6 +67,10 @@ export const queryKeys = {
       ["applications", "customer", customerId] as const,
     /** The live financial summary (also part of the detail response). */
     finance: (id: string) => ["applications", "finance", id] as const,
+    financeHistory: (id: string) => ["applications", "finance-history", id] as const,
+    stages: (id: string) => ["applications", "stages", id] as const,
+    eligibility: (id: string) => ["applications", "eligibility", id] as const,
+    acknowledgements: (id: string) => ["applications", "acknowledgements", id] as const,
   },
   vehicles: {
     all: ["vehicles"] as const,

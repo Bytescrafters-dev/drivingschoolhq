@@ -169,6 +169,24 @@ const MESSAGES: Record<string, string> = {
   APPLICATION_CLASS_AMENDMENT_NOT_ALLOWED: "One of these classes can't be changed any more.",
   APPLICATION_LAST_CLASS_WITHDRAWAL:
     "At least one class must remain. Cancel the application instead.",
+  REFUND_EXCEEDS_CREDIT: "The refund is more than the customer is owed.",
+  LEDGER_ENTRY_ALREADY_REVERSED: "This entry has already been reversed.",
+  LEDGER_ENTRY_NOT_REVERSIBLE: "A reversal can't be reversed.",
+  LEDGER_ENTRY_NOT_FOUND: "That entry wasn't found. The history has been reloaded.",
+  REVERSAL_WOULD_MAKE_COLLECTED_NEGATIVE:
+    "Reversing this would leave less than nothing collected. Reverse the refund first.",
+  STAGE_NOT_CONDITIONAL: "This stage is fixed by the requirements and can't be changed.",
+  STAGE_FOLLOWS_WRITTEN_TEST: "Written test training follows the written test. Confirm the written test instead.",
+  APPLICATION_STAGE_NOT_FOUND: "That stage wasn't found. The stages have been reloaded.",
+  STAGE_CLASS_WITHDRAWN: "This class was withdrawn, so its stages can't change.",
+  ELIGIBILITY_REVIEW_STALE:
+    "Some results changed since you opened this. They're highlighted — review them again.",
+  ELIGIBILITY_RULE_NOT_FOUND:
+    "A guideline no longer applies to this application. The review has been reloaded.",
+  DUPLICATE_ACKNOWLEDGEMENT: "A guideline was listed twice. Try again.",
+  APPLICATION_SNAPSHOT_PHOTO_REQUIRED:
+    "The applicant details have no photo. Add one to the customer, then refresh from customer.",
+  APPLICATION_ACKNOWLEDGEMENT_REQUIRED: "Some guidelines still need review before activation.",
   APPLICATION_FINANCIAL_CLOSURE_STALE:
     "The balance changed. Check it and confirm again.",
   APPLICATION_FINANCIAL_DISPOSITION_REQUIRED:

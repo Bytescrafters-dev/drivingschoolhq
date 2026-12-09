@@ -9,8 +9,9 @@
   detail view, the customer history and cancelling.
 - **Chunk 9C (finances):** the package price at Step 2, payments and class amendments, in
   `plans/tenant-licence-application-finances.md`; the changes it makes here are marked "(9C)".
-- **Later chunks:** activation, hold/resume, stages, guideline reviews (9D), the document
-  checklist (9E) and the Student Training ID (9F) will extend this or get their own documents.
+- **Chunk 9D:** stages, guideline reviews, activation and hold/resume, in
+  `plans/tenant-licence-application-review-activation.md`.
+- **Later chunks:** the document checklist (9E) and the Student Training ID (9F).
 
 Backend: `src/licence-applications/`. Global configuration is managed by platform admins (see
 `platform-regulatory-configuration.md`); schools can only read the **published** configuration.
@@ -217,14 +218,14 @@ Customer (person, school-wide)
 
 **Statuses:**
 
-| Status                   | Meaning                                   | Open? |
-| ------------------------ | ----------------------------------------- | ----- |
-| `DRAFT`                  | Saved registration, still being completed | yes   |
-| `ACTIVE`                 | Activated school case (from 9D)           | yes   |
-| `ON_HOLD`                | Paused (from 9D)                          | yes   |
-| `COMPLETED` / `REJECTED` | Final (future modules)                    | no    |
-| `CANCELLED`              | Closed: cancelled                         | no    |
-| `ABANDONED`              | Closed: the applicant stopped coming      | no    |
+| Status                   | Meaning                                           | Open? |
+| ------------------------ | ------------------------------------------------- | ----- |
+| `DRAFT`                  | Saved registration, still being completed         | yes   |
+| `ACTIVE`                 | Activated school case (`POST …/:id/activate`, 9D) | yes   |
+| `ON_HOLD`                | Paused (`POST …/:id/hold` / `resume`, 9D)         | yes   |
+| `COMPLETED` / `REJECTED` | Final (future modules)                            | no    |
+| `CANCELLED`              | Closed: cancelled                                 | no    |
+| `ABANDONED`              | Closed: the applicant stopped coming              | no    |
 
 **One open application per customer** across all branches and types. A second one returns
 `409 CUSTOMER_HAS_OPEN_APPLICATION`; closing the open one frees the slot.
@@ -472,6 +473,7 @@ Application = {
   financialSequence: number;        // stale-check token for class amendments and closing (9C)
   dmtApplicationDate: 'YYYY-MM-DD' | null;
   activatedAt: string | null;
+  heldAt: string | null; holdReason: string | null;   // set while ON_HOLD (9D)
   finalizedAt: string | null; finalizedBy: { id; fullName } | null; finalizationReason: string | null;
   branch: { id; name };
   customer: { id; customerNumber };
@@ -540,9 +542,7 @@ Condition **notes** and blood group are never part of an application.
 
 These come later:
 
-- **9D:** activation (it will also require an agreed package price), hold/resume, stage list,
-  guideline evaluation and acknowledgements.
 - **9E:** the document checklist and optional uploads.
 - **9F:** the Student Training ID and QR scan.
 
-Don't show activation buttons yet.
+Activation, hold and resume are in the 9D doc.

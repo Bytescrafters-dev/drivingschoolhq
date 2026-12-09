@@ -8,21 +8,39 @@ import type { ApiError } from "@/lib/api/client";
 import { getApiErrorCode } from "@/lib/api/error-messages";
 import {
   abandonApplication,
+  acknowledgeGuidelines,
+  activateApplication,
+  holdApplication,
+  resumeApplication,
+  confirmStage,
   agreePackagePrice,
   amendClasses,
   cancelApplication,
   createApplication,
+  recordPayment,
+  recordRefund,
+  reverseEntry,
+  revisePrice,
   refreshApplicantSnapshot,
   setDmtApplicationDate,
   updateApplication,
 } from "@/lib/api/licence-applications";
 import { queryKeys } from "@/shared/constants/query-keys";
 import type {
+  AcknowledgeInput,
+  ApplicationStage,
+  EligibilityReview,
   ApplicationResponse,
+  StageDeterminationInput,
   ClassAmendmentInput,
   CloseApplicationInput,
   CreateApplicationInput,
+  MoneyResponse,
   PackagePriceInput,
+  PaymentInput,
+  PriceRevisionInput,
+  RefundInput,
+  ReverseEntryInput,
   UpdateApplicationInput,
 } from "@/types/licence-application";
 
@@ -41,6 +59,13 @@ const STALE_CODES = new Set([
   "APPLICATION_FINANCIAL_DISPOSITION_NOT_APPLICABLE",
   "APPLICATION_PACKAGE_PRICE_ALREADY_AGREED",
   "APPLICATION_PACKAGE_PRICE_REQUIRED",
+  // Activation checks: reload what they depend on.
+  "APPLICATION_SNAPSHOT_PHOTO_REQUIRED",
+  "APPLICATION_ACKNOWLEDGEMENT_REQUIRED",
+  "PAYMENT_EXCEEDS_OUTSTANDING",
+  "REFUND_EXCEEDS_CREDIT",
+  "LEDGER_ENTRY_ALREADY_REVERSED",
+  "LEDGER_ENTRY_NOT_FOUND",
 ]);
 
 /**
@@ -112,3 +137,89 @@ export const useAgreePackagePrice = (id: string) => {
     onError: (error) => refetchIfStale(queryClient, error),
   });
 };
+
+/**
+ * Money changes: store the new summary on the detail straight away, then
+ * refetch the application (its financialSequence), the history and lists.
+ */
+const useMoneyMutation = <TVariables>(
+  id: string,
+  mutationFn: (variables: TVariables) => Promise<MoneyResponse>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<MoneyResponse, ApiError, TVariables>({
+    mutationFn,
+    onSuccess: (response) => {
+      const summary = response?.financialSummary;
+      if (summary) {
+        queryClient.setQueryData<ApplicationResponse>(
+          queryKeys.applications.detail(id),
+          (current) => (current ? { ...current, financialSummary: summary } : current),
+        );
+      }
+      return queryClient.invalidateQueries({ queryKey: queryKeys.applications.all });
+    },
+    onError: (error) => refetchIfStale(queryClient, error),
+  });
+};
+
+export const useRecordPayment = (id: string) =>
+  useMoneyMutation(id, (input: PaymentInput) => recordPayment(id, input));
+
+export const useRevisePrice = (id: string) =>
+  useMoneyMutation(id, (input: PriceRevisionInput) => revisePrice(id, input));
+
+export const useRecordRefund = (id: string) =>
+  useMoneyMutation(id, (input: RefundInput) => recordRefund(id, input));
+
+export const useReverseEntry = (id: string) =>
+  useMoneyMutation(id, ({ entryId, ...input }: ReverseEntryInput & { entryId: string }) =>
+    reverseEntry(id, entryId, input),
+  );
+
+/** Confirms a conditional stage with the DMT's answer; returns the new list. */
+export const useConfirmStage = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { items: ApplicationStage[] },
+    ApiError,
+    StageDeterminationInput & { stageId: string }
+  >({
+    mutationFn: ({ stageId, ...input }) => confirmStage(id, stageId, input),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.applications.stages(id), data);
+    },
+    onError: (error) => {
+      // The stage list moved on (reset, class withdrawn, closed): reload it.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.applications.stages(id) });
+      refetchIfStale(queryClient, error);
+    },
+  });
+};
+
+/** Records reviews (all or nothing); returns the updated review. */
+export const useAcknowledgeGuidelines = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    EligibilityReview,
+    ApiError,
+    AcknowledgeInput
+  >({
+    mutationFn: (input) => acknowledgeGuidelines(id, input),
+    onSuccess: (review) => {
+      queryClient.setQueryData(queryKeys.applications.eligibility(id), review);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.applications.acknowledgements(id) });
+    },
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.applications.eligibility(id) }),
+  });
+};
+
+export const useActivateApplication = (id: string) =>
+  useApplicationMutation(() => activateApplication(id));
+
+export const useHoldApplication = (id: string) =>
+  useApplicationMutation((reason: string) => holdApplication(id, reason));
+
+export const useResumeApplication = (id: string) =>
+  useApplicationMutation(() => resumeApplication(id));

@@ -2,13 +2,17 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import { ApiError } from "@/lib/api/client";
 import {
+  fetchAcknowledgementHistory,
   fetchApplicantPhotoLink,
+  fetchApplicationStages,
+  fetchEligibility,
   fetchApplication,
   fetchApplicationConfiguration,
   fetchApplicationOptions,
   fetchApplicationTypes,
   fetchApplications,
   fetchCustomerApplications,
+  fetchFinancialHistory,
   fetchFinancialSummary,
 } from "@/lib/api/licence-applications";
 import { linkStaleTime } from "@/lib/customers";
@@ -92,6 +96,39 @@ export const useFinancialSummary = (id: string, enabled: boolean) =>
     queryFn: () => fetchFinancialSummary(id),
     enabled,
     staleTime: 0,
+  });
+
+export const useFinancialHistory = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.applications.financeHistory(id),
+    queryFn: () => fetchFinancialHistory(id),
+    enabled,
+    staleTime: 0,
+  });
+
+export const useApplicationStages = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.applications.stages(id),
+    queryFn: () => fetchApplicationStages(id),
+    enabled,
+    select: (data) => data.items,
+  });
+
+/** APPLICATIONS_MANAGE only. Always fresh: results depend on today's date. */
+export const useEligibility = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.applications.eligibility(id),
+    queryFn: () => fetchEligibility(id),
+    enabled,
+    staleTime: 0,
+  });
+
+export const useAcknowledgementHistory = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.applications.acknowledgements(id),
+    queryFn: () => fetchAcknowledgementHistory(id),
+    enabled,
+    select: (data) => data.items,
   });
 
 export const useCustomerApplications = (customerId: string | null) =>

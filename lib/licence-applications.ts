@@ -6,6 +6,12 @@ import type {
   ApplicationListFilters,
   FinancialDisposition,
   FinancialSummary,
+  ApplicationStage,
+  Guideline,
+  AcknowledgementItem,
+  HistoryItem,
+  LedgerHistoryItem,
+  PriceHistoryItem,
   PackagePriceInput,
   PaymentMethod,
   ApplicationStatus,
@@ -340,3 +346,276 @@ export const amendmentDiff = (current: string[], next: string[]) => ({
   add: next.filter((code) => !current.includes(code)),
   withdraw: current.filter((code) => !next.includes(code)),
 });
+
+// ── Financial history ──────────────────────────────────────────────────────
+
+/** One timeline row: an item, plus the price change of a class amendment. */
+export type HistoryRow = {
+  item: HistoryItem;
+  /** CLASS_AMENDMENT only: its linked PRICE_REVISED (shown together). */
+  revision: PriceHistoryItem | null;
+  /** PAYMENT / REFUND / WAIVER that a later REVERSAL cancelled. */
+  reversed: boolean;
+  /** REVERSAL only: the entry it cancels, when listed. */
+  reverses: LedgerHistoryItem | null;
+};
+
+const isLedger = (item: HistoryItem): item is LedgerHistoryItem =>
+  item.kind === "PAYMENT" ||
+  item.kind === "REFUND" ||
+  item.kind === "WAIVER" ||
+  item.kind === "REVERSAL";
+
+/**
+ * Rows in the backend's order. A class amendment's price revision folds into
+ * the amendment's row; reversed entries are marked.
+ */
+export const groupHistory = (items: HistoryItem[]): HistoryRow[] => {
+  const revisionByAmendment = new Map<string, PriceHistoryItem>();
+  const ledgerById = new Map<string, LedgerHistoryItem>();
+  const reversedIds = new Set<string>();
+  for (const item of items) {
+    if (item.kind === "PRICE_REVISED" && item.classAmendmentId) {
+      revisionByAmendment.set(item.classAmendmentId, item);
+    }
+    if (isLedger(item)) {
+      ledgerById.set(item.id, item);
+      if (item.kind === "REVERSAL" && item.reversesEntryId) reversedIds.add(item.reversesEntryId);
+    }
+  }
+  const rows: HistoryRow[] = [];
+  for (const item of items) {
+    // Shown inside its amendment (when that amendment is listed).
+    if (item.kind === "PRICE_REVISED" && item.classAmendmentId) {
+      const linked = items.some((i) => i.kind === "CLASS_AMENDMENT" && i.id === item.classAmendmentId);
+      if (linked) continue;
+    }
+    rows.push({
+      item,
+      revision: item.kind === "CLASS_AMENDMENT" ? (revisionByAmendment.get(item.id) ?? null) : null,
+      reversed: isLedger(item) && item.kind !== "REVERSAL" && reversedIds.has(item.id),
+      reverses:
+        item.kind === "REVERSAL" && item.reversesEntryId
+          ? (ledgerById.get(item.reversesEntryId) ?? null)
+          : null,
+    });
+  }
+  return rows;
+};
+
+/** Payments, refunds and waivers not yet reversed (waivers also need WAIVE). */
+export const canReverseRow = (
+  row: HistoryRow,
+  { canCorrect, canWaive }: { canCorrect: boolean; canWaive: boolean },
+): boolean => {
+  const kind = row.item.kind;
+  if (!canCorrect || row.reversed) return false;
+  if (kind === "WAIVER") return canWaive;
+  return kind === "PAYMENT" || kind === "REFUND";
+};
+
+/** The flat money form used by Record payment and Refund. */
+export type MoneyForm = {
+  amount: string;
+  method: PaymentMethod | "";
+  /** datetime-local value. */
+  occurredAt: string;
+  referenceNumber: string;
+  notes: string;
+  reason: string;
+};
+
+/** Common fields of a payment/refund body; null if the form is incomplete. */
+export const moneyFields = (form: MoneyForm) => {
+  if (!isPositiveAmount(form.amount.trim()) || !form.method) return null;
+  const reference = optional(form.referenceNumber);
+  const notes = optional(form.notes);
+  return {
+    amount: form.amount.trim(),
+    method: form.method,
+    at: new Date(form.occurredAt).toISOString(),
+    ...(reference ? { referenceNumber: reference } : {}),
+    ...(notes ? { notes } : {}),
+  };
+};
+
+// ── Detail tabs ────────────────────────────────────────────────────────────
+
+export type DetailTab = "overview" | "payments" | "stages" | "guidelines";
+
+/** `?tab=` value to show: unknown or hidden tabs fall back to overview. */
+export const resolveDetailTab = (raw: string | null, visible: DetailTab[]): DetailTab =>
+  raw && (visible as string[]).includes(raw) ? (raw as DetailTab) : "overview";
+
+// ── Stages (9D) ────────────────────────────────────────────────────────────
+
+export type StageGroups = {
+  shared: ApplicationStage[];
+  /** One group per class, in the backend's order. */
+  classes: { vehicleClass: NonNullable<ApplicationStage["vehicleClass"]>; stages: ApplicationStage[] }[];
+};
+
+export const groupStages = (stages: ApplicationStage[]): StageGroups => {
+  const shared: ApplicationStage[] = [];
+  const byClass = new Map<string, StageGroups["classes"][number]>();
+  for (const stage of stages) {
+    if (!stage.vehicleClass) {
+      shared.push(stage);
+      continue;
+    }
+    const key = stage.vehicleClass.applicationVehicleClassId;
+    const group = byClass.get(key) ?? { vehicleClass: stage.vehicleClass, stages: [] };
+    group.stages.push(stage);
+    byClass.set(key, group);
+  }
+  return { shared, classes: [...byClass.values()] };
+};
+
+/**
+ * Conditional stages can be confirmed (again); theory training follows the
+ * written test, and a withdrawn class's stages are frozen.
+ */
+export const canConfirmStage = (stage: ApplicationStage) =>
+  stage.configuredApplicability === "CONDITIONAL" &&
+  stage.stageType !== "THEORY_TRAINING" &&
+  stage.vehicleClass?.status !== "WITHDRAWN";
+
+/** Stages still waiting for the DMT's answer (withdrawn classes ignored). */
+export const stagesToConfirm = (stages: ApplicationStage[]) =>
+  stages.filter((s) => s.needsDetermination && s.vehicleClass?.status !== "WITHDRAWN").length;
+
+// ── Guideline review (9D) ──────────────────────────────────────────────────
+
+/** Unique per guideline and scope (a class guideline appears once per class). */
+export const guidelineKey = (g: { rule: { id: string }; scope: { key: string } } | AcknowledgementItem) =>
+  "rule" in g ? `${g.rule.id}|${g.scope.key}` : `${g.ruleId}|${g.scopeKey}`;
+
+/** Needs a (new) acknowledgement before activation. */
+export const needsReview = (g: Guideline) =>
+  g.requiresAcknowledgement && g.acknowledgement.status !== "CURRENT";
+
+/** The items to send, with the fingerprints as displayed. */
+export const acknowledgementItems = (
+  guidelines: Guideline[],
+  selected: ReadonlySet<string>,
+): AcknowledgementItem[] =>
+  guidelines
+    .filter((g) => selected.has(guidelineKey(g)))
+    .map((g) => ({ ruleId: g.rule.id, scopeKey: g.scope.key, fingerprint: g.fingerprint }));
+
+/** Keys from `details.stale` of ELIGIBILITY_REVIEW_STALE. */
+export const staleKeys = (details: unknown): Set<string> => {
+  const stale = (details as { stale?: unknown } | null | undefined)?.stale;
+  if (!Array.isArray(stale)) return new Set();
+  return new Set(
+    stale
+      .filter(
+        (s): s is AcknowledgementItem =>
+          typeof s === "object" && s !== null && typeof s.ruleId === "string" && typeof s.scopeKey === "string",
+      )
+      .map((s) => guidelineKey(s)),
+  );
+};
+
+const humanize = (key: string) =>
+  key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).toLowerCase();
+
+/**
+ * The evidence in words: "Age 17 years", "Height 152 cm", "Held since
+ * 2023-04-01 · 34 months". Unknown keys are listed plainly.
+ */
+export const describeObserved = (
+  observed: Record<string, unknown> | null,
+  formatDate: (value: string) => string = (v) => v,
+): string[] => {
+  if (!observed) return [];
+  const parts: string[] = [];
+  const used = new Set<string>();
+  const n = (k: string) => (typeof observed[k] === "number" ? (observed[k] as number) : null);
+  if (n("ageYears") !== null) {
+    parts.push(`Age ${plural(n("ageYears") as number, "year")}`);
+    used.add("ageYears");
+  }
+  if (n("heightCm") !== null) {
+    parts.push(`Height ${n("heightCm")} cm`);
+    used.add("heightCm");
+  }
+  if (typeof observed.qualifyingSince === "string") {
+    parts.push(`Held since ${formatDate(observed.qualifyingSince)}`);
+    used.add("qualifyingSince");
+  }
+  if (n("monthsHeld") !== null) {
+    parts.push(plural(n("monthsHeld") as number, "month") + " held");
+    used.add("monthsHeld");
+  }
+  for (const [key, value] of Object.entries(observed)) {
+    if (used.has(key) || value === null || value === undefined) continue;
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      parts.push(`${humanize(key)}: ${typeof value === "boolean" ? (value ? "yes" : "no") : value}`);
+    } else if (Array.isArray(value) && value.every((v) => typeof v === "string")) {
+      parts.push(`${humanize(key)}: ${value.join(", ") || "none"}`);
+    }
+  }
+  return parts;
+};
+
+/** For UNKNOWN results: what to add, and where. */
+export const missingInformation = (
+  g: Pick<Guideline, "outcome" | "referenceDate"> & { rule: Pick<Guideline["rule"], "ruleType" | "evaluationPoint"> },
+): { text: string; fix: "customer" | "dmtDate" | "existingLicence" | null } | null => {
+  if (g.outcome !== "UNKNOWN") return null;
+  if (g.rule.ruleType === "MINIMUM_HEIGHT") {
+    return { text: "Height isn't recorded. Add it to the customer, then refresh the applicant details.", fix: "customer" };
+  }
+  if (g.rule.evaluationPoint === "DMT_APPLICATION" && !g.referenceDate) {
+    return { text: "Enter the date lodged with the DMT.", fix: "dmtDate" };
+  }
+  if (
+    g.rule.ruleType === "MINIMUM_LICENCE_HOLDING_PERIOD" ||
+    g.rule.ruleType === "EXISTING_VEHICLE_CLASS_REQUIRED" ||
+    g.rule.ruleType === "EXISTING_LICENCE_REQUIRED"
+  ) {
+    return { text: "Add the existing licence, with the date each class was first obtained.", fix: "existingLicence" };
+  }
+  return { text: "Some information needed for this check is missing.", fix: null };
+};
+
+// ── Activation (9D) ────────────────────────────────────────────────────────
+
+export type ReadinessItem = {
+  key: "price" | "photo" | "guidelines";
+  /** null = we can't tell (e.g. no finance access): the backend decides. */
+  done: boolean | null;
+};
+
+/** What activation checks, in the backend's order: price, photo, guidelines. */
+export const activationReadiness = ({
+  settlement,
+  hasPhoto,
+  acknowledgementsMissing,
+}: {
+  settlement: FinancialSummary["settlement"] | null;
+  hasPhoto: boolean;
+  acknowledgementsMissing: number | null;
+}) => {
+  const items: ReadinessItem[] = [
+    { key: "price", done: settlement === null ? null : settlement !== "UNINITIALIZED" },
+    { key: "photo", done: hasPhoto },
+    { key: "guidelines", done: acknowledgementsMissing === null ? null : acknowledgementsMissing === 0 },
+  ];
+  return { items, blocked: items.some((i) => i.done === false) };
+};
+
+/** Keys of `details.missing` from APPLICATION_ACKNOWLEDGEMENT_REQUIRED. */
+export const missingAcknowledgementKeys = (details: unknown): Set<string> => {
+  const missing = (details as { missing?: unknown } | null | undefined)?.missing;
+  if (!Array.isArray(missing)) return new Set();
+  return new Set(
+    missing
+      .filter(
+        (m): m is { ruleId: string; scopeKey: string } =>
+          typeof m === "object" && m !== null && typeof m.ruleId === "string" && typeof m.scopeKey === "string",
+      )
+      .map((m) => `${m.ruleId}|${m.scopeKey}`),
+  );
+};

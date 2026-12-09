@@ -8,12 +8,23 @@ import type {
   ApplicationPage,
   ApplicationResponse,
   ApplicationSummary,
+  AcknowledgeInput,
+  AcknowledgementRecord,
+  ApplicationStage,
   ApplicationTypeItem,
+  EligibilityReview,
+  StageDeterminationInput,
   ClassAmendmentInput,
   CloseApplicationInput,
   CreateApplicationInput,
+  FinancialHistory,
   FinancialSummary,
+  MoneyResponse,
   PackagePriceInput,
+  PaymentInput,
+  PriceRevisionInput,
+  RefundInput,
+  ReverseEntryInput,
   UpdateApplicationInput,
 } from "@/types/licence-application";
 
@@ -82,6 +93,54 @@ export const fetchApplicantPhotoLink = (id: string) =>
 export const fetchFinancialSummary = (id: string) =>
   apiFetch<FinancialSummary>(appPath(id, "/financial-summary"));
 
+/** Every price, money and class event, oldest first. */
+export const fetchFinancialHistory = (id: string) =>
+  apiFetch<FinancialHistory>(appPath(id, "/financial-history"));
+
+export const recordPayment = (id: string, input: PaymentInput) =>
+  apiFetch<MoneyResponse>(appPath(id, "/payments"), { method: "POST", body: json(input) });
+
+export const revisePrice = (id: string, input: PriceRevisionInput) =>
+  apiFetch<MoneyResponse>(appPath(id, "/package-price-revisions"), {
+    method: "POST",
+    body: json(input),
+  });
+
+export const recordRefund = (id: string, input: RefundInput) =>
+  apiFetch<MoneyResponse>(appPath(id, "/refunds"), { method: "POST", body: json(input) });
+
+export const reverseEntry = (id: string, entryId: string, input: ReverseEntryInput) =>
+  apiFetch<MoneyResponse>(
+    appPath(id, `/ledger-entries/${encodeURIComponent(entryId)}/reverse`),
+    { method: "POST", body: json(input) },
+  );
+
+/** In display order: shared stages, then per class. */
+export const fetchApplicationStages = (id: string) =>
+  apiFetch<{ items: ApplicationStage[] }>(appPath(id, "/stages"));
+
+/** Conditional stages only; returns the updated stage list. */
+export const confirmStage = (id: string, stageId: string, input: StageDeterminationInput) =>
+  apiFetch<{ items: ApplicationStage[] }>(
+    appPath(id, `/stages/${encodeURIComponent(stageId)}/determination`),
+    { method: "POST", body: json(input) },
+  );
+
+/** Needs APPLICATIONS_MANAGE (shows age and height evidence). */
+export const fetchEligibility = (id: string) =>
+  apiFetch<EligibilityReview>(appPath(id, "/eligibility"));
+
+/** All or nothing; returns the updated review. */
+export const acknowledgeGuidelines = (id: string, input: AcknowledgeInput) =>
+  apiFetch<EligibilityReview>(appPath(id, "/eligibility/acknowledgements"), {
+    method: "POST",
+    body: json(input),
+  });
+
+/** Newest first. */
+export const fetchAcknowledgementHistory = (id: string) =>
+  apiFetch<{ items: AcknowledgementRecord[] }>(appPath(id, "/eligibility/acknowledgements"));
+
 /** First price for drafts saved before pricing existed (UNINITIALIZED). */
 export const agreePackagePrice = (id: string, input: PackagePriceInput) =>
   apiFetch<unknown>(appPath(id, "/package-price"), { method: "POST", body: json(input) });
@@ -107,6 +166,18 @@ export const cancelApplication = (id: string, input: CloseApplicationInput) =>
 
 export const abandonApplication = (id: string, input: CloseApplicationInput) =>
   mutate(appPath(id, "/abandon"), { method: "POST", body: json(input) });
+
+/** DRAFT → ACTIVE; locks the applicant snapshot. */
+export const activateApplication = (id: string) =>
+  mutate(appPath(id, "/activate"), { method: "POST" });
+
+/** ACTIVE → ON_HOLD. */
+export const holdApplication = (id: string, reason: string) =>
+  mutate(appPath(id, "/hold"), { method: "POST", body: json({ reason }) });
+
+/** ON_HOLD → ACTIVE. */
+export const resumeApplication = (id: string) =>
+  mutate(appPath(id, "/resume"), { method: "POST" });
 
 /** All the customer's applications in branches you can access, newest first. */
 export const fetchCustomerApplications = (customerId: string) =>

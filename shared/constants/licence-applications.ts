@@ -5,7 +5,9 @@ import type {
   ClassUnavailableReason,
   EvaluationPoint,
   FinancialDisposition,
+  GuidelineOutcome,
   PaymentMethod,
+  PriceReasonCode,
   Settlement,
   StageApplicability,
 } from "@/types/licence-application";
@@ -17,6 +19,19 @@ export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: "CHEQUE", label: "Cheque" },
   { value: "OTHER", label: "Other" },
 ];
+
+export const PAYMENT_METHOD_LABELS = Object.fromEntries(
+  PAYMENT_METHODS.map((m) => [m.value, m.label]),
+) as Record<PaymentMethod, string>;
+
+export const PRICE_REASONS: { value: PriceReasonCode; label: string }[] = [
+  { value: "DISCOUNT", label: "Discount" },
+  { value: "CORRECTION", label: "Correction" },
+  { value: "OTHER", label: "Other" },
+];
+export const PRICE_REASON_LABELS = Object.fromEntries(
+  PRICE_REASONS.map((r) => [r.value, r.label]),
+) as Record<PriceReasonCode, string>;
 
 export const SETTLEMENT_LABELS: Record<Settlement, string> = {
   UNINITIALIZED: "No price agreed",
@@ -71,6 +86,22 @@ export const APPLICABILITY_LABELS: Record<StageApplicability, string> = {
   OPTIONAL: "Optional",
   EXEMPT: "Not needed",
   CONDITIONAL: "To confirm with the DMT",
+};
+
+/** Applicability on an application's stage list (9D wording). */
+export const STAGE_APPLICABILITY_LABELS: Record<StageApplicability, string> = {
+  REQUIRED: "Required",
+  OPTIONAL: "Offered",
+  EXEMPT: "Not needed",
+  CONDITIONAL: "Confirm with DMT",
+};
+
+export const GUIDELINE_OUTCOME_LABELS: Record<GuidelineOutcome, string> = {
+  MET: "Meets guideline",
+  NOT_MET: "Below guideline",
+  UNKNOWN: "Information missing",
+  NOT_YET_APPLICABLE: "Checked later",
+  NOT_EVALUATED: "For review",
 };
 
 export const EVALUATION_POINT_LABELS: Record<EvaluationPoint, string> = {

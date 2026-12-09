@@ -167,6 +167,9 @@ export type Application = {
   financialSequence: number;
   dmtApplicationDate: string | null;
   activatedAt: string | null;
+  /** Set while ON_HOLD. */
+  heldAt: string | null;
+  holdReason: string | null;
   finalizedAt: string | null;
   finalizedBy: PersonRef | null;
   finalizationReason: string | null;
@@ -270,6 +273,116 @@ export type CloseApplicationInput = {
   financialReason?: string;
 };
 
+export type PriceReasonCode = "DISCOUNT" | "CORRECTION" | "OTHER";
+
+export type PaymentInput = {
+  /** New per payment form; the same one on retry. */
+  requestId: string;
+  amount: string;
+  method: PaymentMethod;
+  receivedAt: string;
+  referenceNumber?: string;
+  notes?: string;
+};
+
+export type RefundInput = {
+  requestId: string;
+  amount: string;
+  method: PaymentMethod;
+  refundedAt: string;
+  reason: string;
+  referenceNumber?: string;
+  notes?: string;
+};
+
+export type PriceRevisionInput = {
+  expectedFinancialSequence: number;
+  /** The new total, never a difference. */
+  amount: string;
+  reasonCode: PriceReasonCode;
+  notes: string;
+};
+
+export type ReverseEntryInput = { requestId: string; reason: string };
+
+/** Money mutations return the new position (and the entry, when one is made). */
+export type MoneyResponse = {
+  entry?: LedgerEntry;
+  financialSummary?: FinancialSummary;
+};
+
+/** The position after a history event (from the backend; never computed). */
+export type FinancialPosition = {
+  agreedPrice: string | null;
+  netCollected: string;
+  waived: string;
+  outstanding: string;
+  credit: string;
+};
+
+type HistoryBase = {
+  sequence: number;
+  actor: PersonRef;
+  occurredAt: string;
+  recordedAt: string;
+  /** Price cuts, refunds, waivers, reversals. */
+  sensitive: boolean;
+  after: FinancialPosition;
+};
+
+export type PriceHistoryItem = HistoryBase & {
+  kind: "PRICE_AGREED" | "PRICE_REVISED";
+  id: string;
+  revisionNumber: number;
+  reasonCode: PriceReasonCode | null;
+  previousAmount: string | null;
+  agreedAmount: string;
+  change: string | null;
+  notes: string | null;
+  classAmendmentId: string | null;
+};
+
+export type LedgerHistoryItem = HistoryBase &
+  Omit<LedgerEntry, "type"> & { kind: LedgerEntry["type"] };
+
+export type ClassAmendmentHistoryItem = HistoryBase & {
+  kind: "CLASS_AMENDMENT";
+  id: string;
+  added: ClassRef[];
+  withdrawn: ClassRef[];
+  reason: string;
+  customerRequestNotes: string | null;
+  priceRevisionId: string | null;
+  priceConfirmedUnchanged: boolean;
+};
+
+export type ClosureHistoryItem = HistoryBase & {
+  kind: "CLOSURE";
+  id: string;
+  terminalStatus: ApplicationStatus;
+  disposition: FinancialDisposition | null;
+  reason: string | null;
+  agreedAmount: string | null;
+  netCollected: string;
+  outstandingBefore: string;
+  creditBefore: string;
+  outstandingAfter: string;
+  creditAfter: string;
+  waiverEntryId: string | null;
+};
+
+export type HistoryItem =
+  | PriceHistoryItem
+  | LedgerHistoryItem
+  | ClassAmendmentHistoryItem
+  | ClosureHistoryItem;
+
+export type FinancialHistory = {
+  financialSummary: FinancialSummary;
+  /** Oldest first, in recording order. */
+  items: HistoryItem[];
+};
+
 export type ClassAmendmentInput = {
   expectedFinancialSequence: number;
   add: string[];
@@ -355,4 +468,116 @@ export type OpenApplicationDetails = {
   applicationId: string;
   applicationNumber: string;
   status: ApplicationStatus;
+};
+
+// ── Stages and guideline reviews (9D) ──────────────────────────────────────
+
+export type StageType =
+  | "MEDICAL_ASSESSMENT"
+  | "THEORY_TRAINING"
+  | "WRITTEN_TEST"
+  | "LEARNER_PERMIT"
+  | "PRACTICAL_TRAINING"
+  | "PRACTICAL_TEST"
+  | "LICENCE_ISSUANCE";
+
+export type StageDetermination = {
+  id: string;
+  kind: "CONFIRMED" | "FOLLOWED_WRITTEN_TEST" | "RESET";
+  resolvedApplicability: StageApplicability | null;
+  notes: string | null;
+  actor: PersonRef;
+  createdAt: string;
+};
+
+export type ApplicationStage = {
+  id: string;
+  stageType: StageType | string;
+  /** Show this; never hard-code stage names. */
+  label: string;
+  kind: "OFFICIAL" | "SCHOOL_ACTIVITY";
+  scope: "APPLICATION" | "VEHICLE_CLASS";
+  vehicleClass: {
+    applicationVehicleClassId: string;
+    id: string;
+    code: string;
+    name: string;
+    status: ApplicationClassStatus;
+  } | null;
+  configuredApplicability: StageApplicability;
+  resolvedApplicability: StageApplicability | null;
+  /** What to show (CONDITIONAL until confirmed). */
+  applicability: StageApplicability;
+  needsDetermination: boolean;
+  progressStatus: "PENDING" | "IN_PROGRESS" | "COMPLETED";
+  determinedBy: PersonRef | null;
+  determinedAt: string | null;
+  determinationNotes: string | null;
+  determinations: StageDetermination[];
+};
+
+export type StageDeterminationInput = {
+  applicability: "REQUIRED" | "EXEMPT";
+  notes: string;
+};
+
+export type GuidelineOutcome = "MET" | "NOT_MET" | "UNKNOWN" | "NOT_YET_APPLICABLE" | "NOT_EVALUATED";
+
+export type Guideline = {
+  rule: {
+    id: string;
+    code: string;
+    title: string;
+    description: string | null;
+    ruleType: EligibilityRuleType | string;
+    parameters: Record<string, unknown>;
+    evaluationPoint: EvaluationPoint | string;
+    regulatoryReference: string | null;
+  };
+  scope: { key: string; vehicleClass: { id: string; code: string } | null };
+  outcome: GuidelineOutcome;
+  /** e.g. { ageYears }, { heightCm }, { qualifyingSince, monthsHeld }. */
+  observed: Record<string, unknown> | null;
+  /** What it was checked against (today, the DMT date). */
+  referenceDate: string | null;
+  /** Preview: earliest date it would be met. */
+  earliestDate: string | null;
+  requiresAcknowledgement: boolean;
+  /** Send back when acknowledging: proves which result was reviewed. */
+  fingerprint: string;
+  acknowledgement: {
+    status: "NONE" | "CURRENT" | "STALE";
+    latest: { id: string; outcome: GuidelineOutcome; acknowledgedAt: string } | null;
+  };
+};
+
+export type EligibilityReview = {
+  /** Guidelines needing review before activation. */
+  acknowledgementsMissing: number;
+  items: Guideline[];
+};
+
+export type AcknowledgementItem = { ruleId: string; scopeKey: string; fingerprint: string };
+
+export type AcknowledgeInput = { items: AcknowledgementItem[]; notes?: string };
+
+export type AcknowledgementRecord = {
+  id: string;
+  rule: { id: string; code: string; title: string };
+  scopeKey: string;
+  evaluationPoint: EvaluationPoint | string;
+  outcome: GuidelineOutcome;
+  evaluatedForDate: string | null;
+  evidence: {
+    ruleCode: string;
+    ruleType: string;
+    expected: Record<string, unknown> | null;
+    observed: Record<string, unknown> | null;
+    referenceDate: string | null;
+    earliestDate: string | null;
+    vehicleClassCode: string | null;
+  } | null;
+  notes: string | null;
+  acknowledgedBy: PersonRef;
+  acknowledgedAt: string;
 };

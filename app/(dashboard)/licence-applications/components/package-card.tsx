@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BanknoteIcon, HandCoinsIcon } from "lucide-react";
@@ -70,11 +70,14 @@ export const PackageCard = ({
   application,
   summary,
   canAgreePrice,
+  footer,
 }: {
   application: Application;
   summary: FinancialSummary;
   /** APPLICATION_PRICE_REVISE and the application is open. */
   canAgreePrice: boolean;
+  /** Actions or links under the figures. */
+  footer?: ReactNode;
 }) => {
   const noPrice = summary.settlement === "UNINITIALIZED" || summary.agreedPrice === null;
   const owed = isPositiveAmount(summary.outstanding);
@@ -124,6 +127,7 @@ export const PackageCard = ({
           </dl>
         </CardContent>
       )}
+      {footer && <CardContent className="flex flex-wrap gap-2 border-t pt-4">{footer}</CardContent>}
     </Card>
   );
 };
