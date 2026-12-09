@@ -138,6 +138,7 @@ const MESSAGES: Record<string, string> = {
   CUSTOMER_HAS_OPEN_APPLICATION:
     "This customer already has an open application in another branch.",
   APPLICATION_NOT_FOUND: "Application not found.",
+  SCAN_CODE_INVALID: "That QR isn't a Student Training ID.",
   INVALID_APPLICATION_TRANSITION:
     "This application has changed status. It has been reloaded.",
   DMT_APPLICATION_DATE_IN_FUTURE: "The DMT date can't be in the future.",

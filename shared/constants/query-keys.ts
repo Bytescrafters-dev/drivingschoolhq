@@ -75,6 +75,11 @@ export const queryKeys = {
     /** A short-lived scan link: fetched per viewing, never kept. */
     documentFile: (id: string, documentId: string, fileId: string) =>
       ["applications", "document-file", id, documentId, fileId] as const,
+    /**
+     * Card data (audited as a print): fetched per preview, never kept. Not
+     * under "applications", so invalidating applications never re-prints.
+     */
+    studentId: (id: string) => ["student-id", id] as const,
   },
   vehicles: {
     all: ["vehicles"] as const,

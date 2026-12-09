@@ -28,6 +28,7 @@ import {
   CUSTOMERS_CREATE,
   LICENCE_APPLICATIONS,
   LICENCE_APPLICATIONS_CREATE,
+  LICENCE_APPLICATIONS_SCAN,
   DASHBOARD,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
@@ -44,6 +45,7 @@ const buildNav = ({
   canRegisterCustomers,
   canViewApplications,
   canCreateApplications,
+  canScanStudentIds,
   canViewInstructors,
   canViewVehicles,
 }: {
@@ -53,6 +55,8 @@ const buildNav = ({
   canViewApplications: boolean;
   /** Also false while the school is suspended (read-only). */
   canCreateApplications: boolean;
+  /** Includes instructors. Also false while the school is suspended. */
+  canScanStudentIds: boolean;
   canViewInstructors: boolean;
   canViewVehicles: boolean;
 }) => [
@@ -64,7 +68,7 @@ const buildNav = ({
     items: [],
   },
   // Customers and their licence applications.
-  ...(canViewCustomers || canViewApplications
+  ...(canViewCustomers || canViewApplications || canScanStudentIds
     ? [
         {
           title: "Customers",
@@ -83,6 +87,9 @@ const buildNav = ({
               : []),
             ...(canViewApplications
               ? [{ title: "View applications", url: LICENCE_APPLICATIONS }]
+              : []),
+            ...(canScanStudentIds
+              ? [{ title: "Scan Student ID", url: LICENCE_APPLICATIONS_SCAN }]
               : []),
           ],
         },
@@ -127,6 +134,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     canRegisterCustomers: canWrite(TenantPermission.CUSTOMERS_MANAGE),
     canViewApplications: hasPermission(TenantPermission.APPLICATIONS_VIEW),
     canCreateApplications: canWrite(TenantPermission.APPLICATIONS_MANAGE),
+    canScanStudentIds: canWrite(TenantPermission.APPLICATIONS_SCAN),
     canViewInstructors: hasPermission(TenantPermission.INSTRUCTORS_VIEW),
     canViewVehicles: hasPermission(TenantPermission.VEHICLES_VIEW),
   });

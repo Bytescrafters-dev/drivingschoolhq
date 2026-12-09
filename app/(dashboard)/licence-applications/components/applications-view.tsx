@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDebouncedCallback } from "use-debounce";
-import { FilePlusIcon, FileTextIcon, SearchIcon, XIcon } from "lucide-react";
+import { FilePlusIcon, FileTextIcon, ScanLineIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,6 +46,7 @@ import {
 } from "@/shared/constants/licence-applications";
 import {
   LICENCE_APPLICATIONS_CREATE,
+  LICENCE_APPLICATIONS_SCAN,
   applicationDetail,
 } from "@/shared/constants/pageUrls";
 import { TenantPermission } from "@/shared/constants/permissions";
@@ -221,6 +222,7 @@ export const ApplicationsView = () => {
   const { hasPermission, canWrite } = usePermissions();
   const canView = hasPermission(TenantPermission.APPLICATIONS_VIEW);
   const canCreate = canWrite(TenantPermission.APPLICATIONS_MANAGE);
+  const canScan = canWrite(TenantPermission.APPLICATIONS_SCAN);
   const { branch, branchId } = useActiveBranch();
   const list = useApplications(filters, canView);
   const types = useApplicationTypes(canView);
@@ -248,7 +250,21 @@ export const ApplicationsView = () => {
       <PageSectionHeader
         title={`Licence applications — ${branchName}`}
         description="Applications opened at this branch."
-        actions={newButton}
+        actions={
+          (canScan || canCreate) && (
+            <div className="flex flex-wrap gap-2">
+              {canScan && (
+                <Button asChild variant="outline">
+                  <Link href={LICENCE_APPLICATIONS_SCAN}>
+                    <ScanLineIcon />
+                    Scan Student ID
+                  </Link>
+                </Button>
+              )}
+              {newButton}
+            </div>
+          )
+        }
       />
 
       <Tabs

@@ -647,3 +647,42 @@ export type CollectionInput =
   | { collected: false; reason: string };
 
 export type ExtraDocumentInput = { label: string; instructions?: string };
+
+// ── Student Training ID (9F) ───────────────────────────────────────────────
+
+type CodeName = { code: string; name: string };
+
+/** Card data. Every fetch is audited as a print. */
+export type StudentIdCard = {
+  title: string;
+  disclaimer: string;
+  school: { displayName: string; dsCode: string };
+  issuingBranch: { name: string };
+  applicant: { nameWithInitials: string; lastName: string; otherNames: string };
+  /** Short-lived; load at once, never store. */
+  photo: { url: string; expiresAt: string } | null;
+  applicationNumber: string;
+  applicationType: CodeName;
+  /** Current (not withdrawn) classes. */
+  vehicleClasses: CodeName[];
+  registeredAt: string;
+  activatedAt: string | null;
+  /** Encode exactly as given. */
+  qr: { payload: string };
+};
+
+/** Exactly one of the two. */
+export type ScanInput = { code: string } | { applicationNumber: string };
+
+export type ScanResult = {
+  application: {
+    id: string;
+    applicationNumber: string;
+    status: ApplicationStatus;
+    applicationType: CodeName;
+  };
+  applicant: { nameWithInitials: string };
+  photo: { url: string; expiresAt: string } | null;
+  vehicleClasses: CodeName[];
+  branch: { name: string };
+};

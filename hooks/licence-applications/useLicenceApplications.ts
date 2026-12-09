@@ -16,6 +16,7 @@ import {
   fetchDocuments,
   fetchFinancialHistory,
   fetchFinancialSummary,
+  fetchStudentId,
 } from "@/lib/api/licence-applications";
 import { linkStaleTime } from "@/lib/customers";
 import { queryKeys } from "@/shared/constants/query-keys";
@@ -165,4 +166,20 @@ export const useCustomerApplications = (customerId: string | null) =>
     queryFn: () => fetchCustomerApplications(customerId as string),
     enabled: Boolean(customerId),
     select: (data) => data.items,
+  });
+
+/**
+ * Student ID card data, only while the print preview is open. Every fetch is
+ * audited as a print: never cached, no refetch on focus or reconnect.
+ */
+export const useStudentIdCard = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.applications.studentId(id),
+    queryFn: () => fetchStudentId(id),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: noRetryOn4xx,
   });

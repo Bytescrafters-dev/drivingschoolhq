@@ -30,6 +30,7 @@ import {
   refreshApplicantSnapshot,
   setDmtApplicationDate,
   updateApplication,
+  scanStudentId,
 } from "@/lib/api/licence-applications";
 import { createUpload, uploadToStorage } from "@/lib/api/files";
 import type { DocumentFileType } from "@/lib/licence-applications";
@@ -52,6 +53,7 @@ import type {
   PriceRevisionInput,
   RefundInput,
   ReverseEntryInput,
+  ScanInput,
   UpdateApplicationInput,
 } from "@/types/licence-application";
 
@@ -315,3 +317,15 @@ export const useAttachDocumentFile = (id: string) => {
 
 export const useRemoveDocumentFile = (id: string) =>
   useDocumentMutation(id, (documentId: string) => removeDocumentFile(id, documentId));
+
+/**
+ * Looks up a Student Training ID in the tab's working branch. A mutation:
+ * a rate-limited lookup whose result (with a short-lived photo link) is
+ * never cached. Changes nothing on the backend.
+ */
+export const useScanStudentId = () => {
+  const { branchId } = useActiveBranch();
+  return useMutation<Awaited<ReturnType<typeof scanStudentId>>, ApiError, ScanInput>({
+    mutationFn: (input) => scanStudentId(branchId as string, input),
+  });
+};

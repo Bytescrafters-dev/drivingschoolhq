@@ -20,6 +20,7 @@ import {
   CUSTOMERS_CREATE,
   LICENCE_APPLICATIONS,
   LICENCE_APPLICATIONS_CREATE,
+  LICENCE_APPLICATIONS_SCAN,
 } from "@/shared/constants/pageUrls";
 
 const resolvePageHeader = (pathname: string) => {
@@ -29,6 +30,7 @@ const resolvePageHeader = (pathname: string) => {
   if (pathname.startsWith(SETTINGS_STAFF)) return "Staff";
   if (pathname === LICENCE_APPLICATIONS) return "Licence applications";
   if (pathname === LICENCE_APPLICATIONS_CREATE) return "New application";
+  if (pathname === LICENCE_APPLICATIONS_SCAN) return "Scan Student ID";
   // Never the applicant's name or identity (privacy).
   if (pathname.startsWith(`${LICENCE_APPLICATIONS}/`)) return "Licence application";
   if (pathname === CUSTOMERS) return "Customers";

@@ -25,6 +25,8 @@ export const customerUpdate = (id: string) =>
   `${CUSTOMERS}/update/${encodeURIComponent(id)}`;
 export const LICENCE_APPLICATIONS = "/licence-applications";
 export const LICENCE_APPLICATIONS_CREATE = "/licence-applications/create";
+/** Find an application by its Student Training ID (QR or number). */
+export const LICENCE_APPLICATIONS_SCAN = "/licence-applications/scan";
 export const applicationDetail = (id: string) =>
   `${LICENCE_APPLICATIONS}/${encodeURIComponent(id)}`;
 /** New application with the customer already chosen. */

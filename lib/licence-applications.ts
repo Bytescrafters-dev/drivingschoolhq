@@ -710,3 +710,37 @@ export const documentUploadMessage = (code: string | undefined): string | null =
       return null;
   }
 };
+
+// ── Student Training ID: scan / lookup ────────────────────────────────────
+
+const APPLICATION_NUMBER = /^LA-\d+$/i;
+
+/**
+ * One field for everything: a typed number ("LA-000123", any case) is a
+ * number lookup; anything else (camera or USB scanner text) is sent as the
+ * QR code exactly as read. Empty → null.
+ */
+export const scanLookupInput = (
+  text: string,
+): { applicationNumber: string } | { code: string } | null => {
+  const value = text.trim();
+  if (!value) return null;
+  return APPLICATION_NUMBER.test(value)
+    ? { applicationNumber: value.toUpperCase() }
+    : { code: value };
+};
+
+/** Scan-specific wording; null = use the shared message. */
+export const scanErrorMessage = (code: string | undefined, status?: number): string | null => {
+  if (status === 429) return "Too many scans. Wait a minute and try again.";
+  switch (code) {
+    case "APPLICATION_NOT_FOUND":
+      return "No application with this card in this branch. Working in another branch? Switch branch and scan again.";
+    case "SCAN_CODE_INVALID":
+      return "That QR isn't a Student Training ID.";
+    case "VALIDATION_FAILED":
+      return "Type the application number like LA-000123, or scan the card's QR.";
+    default:
+      return null;
+  }
+};

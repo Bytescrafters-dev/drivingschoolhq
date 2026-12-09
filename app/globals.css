@@ -126,3 +126,29 @@
     @apply bg-background text-foreground;
   }
 }
+
+/*
+ * Printing (Student Training ID): only the portal copy in [data-print-root]
+ * prints; the rest of the page is hidden. Hidden on screen.
+ */
+[data-print-root] {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+  body:has([data-print-root]) > *:not([data-print-root]) {
+    display: none !important;
+  }
+  body:has([data-print-root]) {
+    background: white !important;
+  }
+  [data-print-root] {
+    display: block;
+  }
+  [data-print-root] .student-id-card {
+    break-inside: avoid;
+  }
+}

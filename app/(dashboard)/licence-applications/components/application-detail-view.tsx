@@ -10,6 +10,7 @@ import {
   PauseIcon,
   PlayIcon,
   RocketIcon,
+  IdCardIcon,
   BuildingIcon,
   InfoIcon,
   PencilIcon,
@@ -96,6 +97,7 @@ import { PackageCard } from "./package-card";
 import { DocumentsTab } from "./documents-tab";
 import { GuidelinesTab } from "./guidelines-tab";
 import { ActivateDialog, HoldDialog, ReadinessCard, ResumeDialog } from "./lifecycle";
+import { StudentIdDialog } from "./student-id-card";
 import { PaymentsTab } from "./payments-tab";
 import { StagesTab } from "./stages-tab";
 import { GuidelinesPanel, WhatYouNeedPanel } from "./requirements-panels";
@@ -354,6 +356,7 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
   const [requiredKeys, setRequiredKeys] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<"classes" | "licence" | null>(null);
   const [closeMode, setCloseMode] = useState<CloseMode | null>(null);
+  const [printing, setPrinting] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -437,6 +440,8 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
   const canActivate = draft && canManage;
   const canHold = a.status === "ACTIVE" && canManage;
   const canResume = a.status === "ON_HOLD" && canManage;
+  // A read: any status, and still allowed while the school is suspended.
+  const canPrint = hasPermission(TenantPermission.STUDENT_ID_PRINT);
   const readiness = activationReadiness({
     settlement: showPayments && financialSummary ? financialSummary.settlement : null,
     hasPhoto: Boolean(a.applicantSnapshot.photo),
@@ -465,7 +470,7 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
             Created {formatDateTime(a.createdAt)} by {a.createdBy.fullName}
           </p>
         </div>
-        {(canCancel || canAbandon || canActivate || canHold || canResume) && (
+        {(canCancel || canAbandon || canActivate || canHold || canResume || canPrint) && (
           <div className="flex flex-wrap gap-2">
             {canActivate && (
               <Button onClick={() => setLifecycle("activate")} disabled={readiness.blocked}>
@@ -495,6 +500,12 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
               <Button variant="outline" onClick={() => setCloseMode("abandon")}>
                 <ArchiveIcon />
                 Abandon
+              </Button>
+            )}
+            {canPrint && (
+              <Button variant="outline" onClick={() => setPrinting(true)}>
+                <IdCardIcon />
+                Print Student ID
               </Button>
             )}
           </div>
@@ -790,6 +801,12 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         application={a}
         open={canResume && lifecycle === "resume"}
         onOpenChange={(o) => !o && setLifecycle(null)}
+      />
+      <StudentIdDialog
+        applicationId={a.id}
+        isDraft={draft}
+        open={canPrint && printing}
+        onOpenChange={setPrinting}
       />
       <CloseApplicationDialog
         application={a}

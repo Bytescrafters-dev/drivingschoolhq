@@ -28,6 +28,9 @@ import type {
   PriceRevisionInput,
   RefundInput,
   ReverseEntryInput,
+  ScanInput,
+  ScanResult,
+  StudentIdCard,
   UpdateApplicationInput,
 } from "@/types/licence-application";
 
@@ -226,3 +229,16 @@ export const fetchCustomerApplications = (customerId: string) =>
   apiFetch<{ items: ApplicationSummary[] }>(
     `tenant/customers/${encodeURIComponent(customerId)}/licence-applications`,
   );
+
+// ── Student Training ID ────────────────────────────────────────────────────
+
+/** Card data for printing. Audited as a print on every call. */
+export const fetchStudentId = (id: string) => apiFetch<StudentIdCard>(appPath(id, "/student-id"));
+
+/** Finds an application in the working branch by QR text or number. */
+export const scanStudentId = (branchId: string, input: ScanInput) =>
+  apiFetch<ScanResult>("tenant/licence-applications/scan", {
+    method: "POST",
+    body: json(input),
+    branchId,
+  });
