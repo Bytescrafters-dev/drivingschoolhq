@@ -273,6 +273,37 @@ const MESSAGES: Record<string, string> = {
   EXAM_RESULT_REQUIRES_REVIEW: "Another appointment is still open. Record or cancel it before recording this pass.",
   CONCURRENT_MODIFICATION: "Someone else changed this just now. The page has been reloaded; check and try again.",
   WRITTEN_TEST_HAS_RECORDS: "The written test has a pass or an open appointment, so it can't be marked not needed.",
+  // Learner permits (Chunk 13). Date-range and continuity codes keep the backend's specific message.
+  LEARNER_PERMIT_RECONCILIATION_REQUIRED:
+    "No written test pass is recorded before this permit was issued. Give a reason to record it anyway.",
+  LEARNER_PERMIT_NOT_APPLICABLE: "A learner permit isn't needed for this application.",
+  LEARNER_PERMIT_REQUIREMENT_UNRESOLVED:
+    "Confirm with the DMT whether a learner permit is needed (in Stages) before recording one.",
+  LEARNER_PERMIT_INITIAL_ALREADY_RECORDED:
+    "A permit is already recorded. Record another permit document, or replace the existing one.",
+  LEARNER_PERMIT_DUPLICATE_CURRENT_ENTITLEMENT:
+    "A selected class is already covered by a permit. Replace that permit instead.",
+  LEARNER_PERMIT_CLASS_WITHDRAWN: "A selected class was withdrawn from the application. The classes have been reloaded.",
+  LEARNER_PERMIT_CLASS_COMPLETED: "A selected class is already completed. The classes have been reloaded.",
+  LEARNER_PERMIT_CLASS_NOT_IN_APPLICATION: "A selected class isn't on this application. The classes have been reloaded.",
+  LEARNER_PERMIT_CLASSES_REQUIRED: "Choose at least one class.",
+  LEARNER_PERMIT_DUPLICATE_CLASS: "Each class can be listed once.",
+  LEARNER_PERMIT_CONTINUITY_REQUIRED:
+    "Say for each class whether the DMT recognises the earlier learner period, starts a new one, or hasn't confirmed it.",
+  LEARNER_PERMIT_ISSUE_DATE_IN_FUTURE: "The issue date can't be in the future.",
+  LEARNER_PERMIT_NOT_IN_FORCE: "This permit was replaced, voided or officially changed. The page has been reloaded.",
+  LEARNER_PERMIT_ENTITLEMENT_NOT_IN_FORCE:
+    "This class's permit was replaced or officially changed. The page has been reloaded.",
+  LEARNER_PERMIT_CONTINUITY_ALREADY_CONFIRMED: "The learner period was already confirmed. The page has been reloaded.",
+  LEARNER_PERMIT_RECONFIRMATION_NOT_REQUIRED: "This class doesn't need reconfirming any more. The page has been reloaded.",
+  LEARNER_PERMIT_FEE_NOT_APPLICABLE: "A permit fee only applies to replacements, extensions and reissues.",
+  LEARNER_PERMIT_FEE_ALREADY_RECORDED: "A fee is already recorded for this permit.",
+  LEARNER_PERMIT_ALREADY_RECORDED:
+    "This permit was already recorded without a fee. Add the fee with “Add fee” on the permit.",
+  LEARNER_PERMIT_NOT_FOUND: "This permit no longer exists. The page has been reloaded.",
+  LEARNER_PERMIT_ENTITLEMENT_NOT_FOUND: "This class's permit record no longer exists. The page has been reloaded.",
+  LEARNER_PERMIT_FILE_NOT_FOUND: "No copy is attached to this permit.",
+  LEARNER_PERMIT_HAS_RECORDS: "Permits are recorded for this application. Void or correct them first.",
 };
 
 /**

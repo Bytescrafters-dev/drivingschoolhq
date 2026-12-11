@@ -109,6 +109,11 @@ export const queryKeys = {
     medical: (id: string) => ["applications", "medical", id] as const,
     /** Theory stage summary + paged history. */
     theory: (id: string, page: number) => ["applications", "theory", id, page] as const,
+    // Learner permits for a date (commands return today's).
+    learnerPermitsOf: (id: string) => ["applications", "learner-permits", id] as const,
+    learnerPermits: (id: string, date: string) => ["applications", "learner-permits", id, date] as const,
+    // A signed link to a permit copy: refetched, never stored.
+    permitFile: (permitId: string) => ["applications", "permit-file", permitId] as const,
     availableSessions: (id: string) => ["applications", "available-sessions", id] as const,
     /**
      * Card data (audited as a print): fetched per preview, never kept. Not

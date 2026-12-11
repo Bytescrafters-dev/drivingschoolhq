@@ -58,6 +58,7 @@ import type {
 import { MedicalHeaderLine, MedicalStage } from "./medical-stage";
 import { TheoryHeaderLine, TheoryStage, type TheoryAccess } from "./theory-stage";
 import { WrittenTestHeaderLine, WrittenTestStage, type WrittenTestAccess } from "./written-test-stage";
+import { LearnerPermitStage, PermitHeaderLine, type PermitAccess } from "./learner-permit-stage";
 
 export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
   const label = STAGE_APPLICABILITY_LABELS[value];
@@ -109,7 +110,12 @@ type MedicalAccess = {
   canViewScans: boolean;
 };
 
-type StageAccess = { medical: MedicalAccess; theory: TheoryAccess; writtenTest: WrittenTestAccess };
+type StageAccess = {
+  medical: MedicalAccess;
+  theory: TheoryAccess;
+  writtenTest: WrittenTestAccess;
+  learnerPermit: PermitAccess;
+};
 
 /** Stage types with their own module: the collapsed line and the expanded body. */
 const STAGE_DETAILS: Record<
@@ -142,6 +148,11 @@ const STAGE_DETAILS: Record<
     header: (stage) => stage.writtenTest && <WrittenTestHeaderLine summary={stage.writtenTest} />,
     body: (stage, { writtenTest }) => <WrittenTestStage summary={stage.writtenTest} access={writtenTest} />,
     notRequired: (stage) => stage.writtenTest?.summaryCode === "NOT_REQUIRED",
+  },
+  LEARNER_PERMIT: {
+    header: (stage) => stage.learnerPermit && <PermitHeaderLine summary={stage.learnerPermit} />,
+    body: (stage, { learnerPermit }) => <LearnerPermitStage summary={stage.learnerPermit} access={learnerPermit} />,
+    notRequired: (stage) => stage.learnerPermit?.summaryCode === "NOT_REQUIRED",
   },
 };
 
@@ -287,6 +298,7 @@ const ConfirmForm = ({
             code === "STAGE_FOLLOWS_WRITTEN_TEST" ||
             code === "STAGE_CLASS_WITHDRAWN" ||
             code === "WRITTEN_TEST_HAS_RECORDS" ||
+            code === "LEARNER_PERMIT_HAS_RECORDS" ||
             code === "APPLICATION_STAGE_NOT_FOUND" ||
             code === "INVALID_APPLICATION_TRANSITION" ||
             code === "BRANCH_CLOSED"
@@ -399,6 +411,7 @@ export const StagesTab = ({
   canViewScans,
   theory,
   writtenTest,
+  learnerPermit,
 }: {
   applicationId: string;
   /** APPLICATIONS_MANAGE and the application is open. */
@@ -413,6 +426,8 @@ export const StagesTab = ({
   theory: Omit<TheoryAccess, "applicationId">;
   /** Official written test access (without the application id). */
   writtenTest: Omit<WrittenTestAccess, "applicationId">;
+  /** Learner permit access (without the application id). */
+  learnerPermit: Omit<PermitAccess, "applicationId">;
 }) => {
   const stages = useApplicationStages(applicationId);
   const openStageType = useSearchParams().get("stage");
@@ -420,6 +435,7 @@ export const StagesTab = ({
     medical: { applicationId, canView: canViewMedical, canManage: canManageMedical, canViewScans },
     theory: { applicationId, ...theory },
     writtenTest: { applicationId, ...writtenTest },
+    learnerPermit: { applicationId, ...learnerPermit },
   };
   const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
 
@@ -448,7 +464,7 @@ export const StagesTab = ({
     <div className="grid gap-6">
       <p className="text-muted-foreground text-sm">
         Steps of this application. Open a step for its details. Progress is worked out from what&apos;s
-        recorded (the medical, written test training and the written test so far; other steps come in later modules). A stage to confirm with the
+        recorded (the medical, written test training, the written test and the learner permit so far; other steps come in later modules). A stage to confirm with the
         DMT never means &ldquo;not needed&rdquo; until it&apos;s confirmed.
       </p>
       {groups.shared.length > 0 && (
