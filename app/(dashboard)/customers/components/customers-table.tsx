@@ -30,7 +30,7 @@ const HEADERS = ["Customer no.", "Name", "NIC / passport", "Phone", "Registered 
 export const CustomersTableSkeleton = () => (
   <div className="overflow-hidden rounded-lg border" aria-busy="true">
     <Table>
-      <TableHeader className="bg-muted">
+      <TableHeader>
         <TableRow>
           {HEADERS.map((h) => (
             <TableHead key={h}>{h}</TableHead>
@@ -129,7 +129,7 @@ export const CustomersTable = ({ customers }: { customers: CustomerSummary[] }) 
   return (
     <div className="overflow-x-auto rounded-lg border">
       <Table>
-        <TableHeader className="bg-muted">
+        <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
               {group.headers.map((header) => (

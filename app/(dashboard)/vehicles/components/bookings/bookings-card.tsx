@@ -97,7 +97,7 @@ export const BookingsCard = ({
       <div className="grid gap-4">
         <div className="overflow-x-auto rounded-lg border">
           <Table>
-            <TableHeader className="bg-muted">
+            <TableHeader>
               <TableRow>
                 <TableHead>Type</TableHead>
                 <TableHead>With</TableHead>

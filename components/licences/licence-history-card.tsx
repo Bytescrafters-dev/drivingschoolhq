@@ -60,7 +60,7 @@ export const LicenceHistoryCard = ({
           <CardContent>
             <div className="overflow-x-auto rounded-lg border">
               <Table>
-                <TableHeader className="bg-muted">
+                <TableHeader>
                   <TableRow>
                     <TableHead>Licence number</TableHead>
                     <TableHead>Grade</TableHead>

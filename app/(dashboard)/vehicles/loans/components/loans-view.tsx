@@ -50,7 +50,7 @@ const LoansTable = ({
 }) => (
   <div className="overflow-x-auto rounded-lg border">
     <Table>
-      <TableHeader className="bg-muted">
+      <TableHeader>
         <TableRow>
           <TableHead>Vehicle</TableHead>
           <TableHead>Direction</TableHead>

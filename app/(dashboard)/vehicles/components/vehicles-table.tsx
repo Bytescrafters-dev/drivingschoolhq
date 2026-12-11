@@ -51,7 +51,7 @@ const HEADERS = [
 export const VehiclesTableSkeleton = () => (
   <div className="overflow-hidden rounded-lg border" aria-busy="true">
     <Table>
-      <TableHeader className="bg-muted">
+      <TableHeader>
         <TableRow>
           {HEADERS.map((h, i) => (
             <TableHead key={i}>{h}</TableHead>
@@ -235,7 +235,7 @@ export const VehiclesTable = ({ vehicles, busyId, ...handlers }: Props) => {
   return (
     <div className="overflow-x-auto rounded-lg border">
       <Table>
-        <TableHeader className="bg-muted">
+        <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
               {group.headers.map((header) => (

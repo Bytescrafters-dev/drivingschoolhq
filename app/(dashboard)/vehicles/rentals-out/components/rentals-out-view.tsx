@@ -46,7 +46,7 @@ const RentalsTable = ({
 }) => (
   <div className="overflow-x-auto rounded-lg border">
     <Table>
-      <TableHeader className="bg-muted">
+      <TableHeader>
         <TableRow>
           <TableHead>Vehicle</TableHead>
           <TableHead>Renter</TableHead>

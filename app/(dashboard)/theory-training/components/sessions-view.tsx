@@ -100,7 +100,7 @@ const useSessionListUrl = () => {
 export const SessionsTable = ({ items }: { items: TheorySession[] }) => (
   <div className="overflow-x-auto rounded-lg border">
     <Table>
-      <TableHeader className="bg-muted">
+      <TableHeader>
         <TableRow>
           <TableHead>Session</TableHead>
           <TableHead>When</TableHead>

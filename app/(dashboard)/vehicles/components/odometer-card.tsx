@@ -72,7 +72,7 @@ const History = ({ vehicleId }: { vehicleId: string }) => {
     <div className="grid gap-4">
       <div className="overflow-x-auto rounded-lg border">
         <Table>
-          <TableHeader className="bg-muted">
+          <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead className="text-right">Reading</TableHead>

@@ -37,7 +37,7 @@ const HEADERS = ["Name", "Role", "Branches", "Status", "Last login", ""];
 export const StaffTableSkeleton = () => (
   <div className="overflow-hidden rounded-lg border" aria-busy="true">
     <Table>
-      <TableHeader className="bg-muted">
+      <TableHeader>
         <TableRow>
           {HEADERS.map((h, i) => (
             <TableHead key={i}>{h}</TableHead>
@@ -186,7 +186,7 @@ export const StaffTable = ({
   return (
     <div className="overflow-x-auto rounded-lg border">
       <Table>
-        <TableHeader className="bg-muted">
+        <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
               {group.headers.map((header) => (

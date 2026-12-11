@@ -132,7 +132,7 @@ const RowsTable = ({
 }) => (
   <div className="overflow-x-auto rounded-lg border">
     <Table>
-      <TableHeader className="bg-muted">
+      <TableHeader>
         <TableRow>
           <TableHead>Applicant</TableHead>
           <TableHead>Written test</TableHead>

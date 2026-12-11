@@ -23,6 +23,10 @@
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-table-header: var(--table-header);
+  --color-table-header-foreground: var(--table-header-foreground);
+  --color-table-row: var(--table-row);
+  --color-table-row-alt: var(--table-row-alt);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -64,6 +68,10 @@
   --destructive: #e11d48;
   --warning: #d97706;
   --warning-foreground: #ffffff;
+  --table-header: #4d7eec;
+  --table-header-foreground: #ffffff;
+  --table-row: #ffffff;
+  --table-row-alt: #f3f5f9;
   --border: #e2e8f0;
   --input: #cbd5e1;
   --ring: #4f46e5;
@@ -100,6 +108,10 @@
   --destructive: #fb7185;
   --warning: #fbbf24;
   --warning-foreground: #0b1120;
+  --table-header: #2f5fc9;
+  --table-header-foreground: #ffffff;
+  --table-row: #0f172a;
+  --table-row-alt: #16213a;
   --border: #293854;
   --input: #354665;
   --ring: #818cf8;
