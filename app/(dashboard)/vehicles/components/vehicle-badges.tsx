@@ -10,15 +10,11 @@ export const VehicleStatusBadge = ({ status }: { status: VehicleStatus }) => {
   const label = VEHICLE_STATUS_LABELS[status];
   switch (status) {
     case "ACTIVE":
-      return (
-        <Badge className="border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200">
-          {label}
-        </Badge>
-      );
+      return <Badge variant="success">{label}</Badge>;
     case "MAINTENANCE":
       return <Badge className={AMBER_BADGE}>{label}</Badge>;
     case "UNAVAILABLE":
-      return <Badge variant="secondary">{label}</Badge>;
+      return <Badge variant="danger">{label}</Badge>;
     default:
       return (
         <Badge variant="outline" className="text-muted-foreground">
@@ -54,7 +50,8 @@ export const complianceState = (
   for (const w of vehicle.readiness.warnings) {
     if (w.code === `${prefix}_NOT_RECORDED`) return { kind: "missing" };
     if (
-      (w.code === "REVENUE_LICENCE_EXPIRED" || w.code === "INSURANCE_EXPIRED") &&
+      (w.code === "REVENUE_LICENCE_EXPIRED" ||
+        w.code === "INSURANCE_EXPIRED") &&
       w.code.startsWith(prefix)
     ) {
       return { kind: "expired", date: w.expiredOn };

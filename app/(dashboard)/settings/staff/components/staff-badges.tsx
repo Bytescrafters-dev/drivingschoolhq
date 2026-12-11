@@ -8,9 +8,9 @@ export const StaffRoleBadge = ({ role }: { role: string }) => (
 
 export const StaffStatusBadge = ({ status }: { status: Staff["status"] }) =>
   status === "ACTIVE" ? (
-    <Badge variant="secondary">Active</Badge>
+    <Badge variant="success">Active</Badge>
   ) : (
-    <Badge variant="outline" className="text-muted-foreground">
+    <Badge variant="danger" className="text-muted-foreground">
       Disabled
     </Badge>
   );

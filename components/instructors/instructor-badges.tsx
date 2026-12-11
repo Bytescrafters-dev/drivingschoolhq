@@ -15,17 +15,13 @@ export const ProfileStatusBadge = ({
   status: InstructorProfileState;
 }) => {
   if (status === "ACTIVE") {
-    return (
-      <Badge className="border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200">
-        Active
-      </Badge>
-    );
+    return <Badge variant="success">Active</Badge>;
   }
   if (status === "SETUP_REQUIRED") {
     return <Badge className={AMBER_BADGE}>Setup required</Badge>;
   }
   return (
-    <Badge variant="outline" className="text-muted-foreground">
+    <Badge variant="danger" className="text-muted-foreground">
       Inactive
     </Badge>
   );

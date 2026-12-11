@@ -8,10 +8,10 @@ export const BranchStatusBadge = ({
   branch: Pick<Branch, "status" | "closedAt">;
 }) =>
   branch.status === "ACTIVE" ? (
-    <Badge variant="secondary">Active</Badge>
+    <Badge variant="success">Active</Badge>
   ) : (
     <div className="flex flex-col items-start gap-1">
-      <Badge variant="outline" className="text-muted-foreground">
+      <Badge variant="danger" className="text-muted-foreground">
         Closed
       </Badge>
       {branch.closedAt && (

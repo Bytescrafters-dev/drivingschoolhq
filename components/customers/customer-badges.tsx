@@ -5,11 +5,9 @@ import type { CustomerStatus } from "@/types/customer";
 
 export const CustomerStatusBadge = ({ status }: { status: CustomerStatus }) =>
   status === "ACTIVE" ? (
-    <Badge variant="secondary">Active</Badge>
+    <Badge variant="success">Active</Badge>
   ) : (
-    <Badge variant="outline" className="text-muted-foreground">
-      Inactive
-    </Badge>
+    <Badge variant="danger">Inactive</Badge>
   );
 
 /** At least one driving condition is recorded. */
@@ -40,6 +38,8 @@ export const CustomerIdentity = ({
         )}
       </span>
     )}
-    {!nicNumber && !passportNumber && <span className="text-muted-foreground">—</span>}
+    {!nicNumber && !passportNumber && (
+      <span className="text-muted-foreground">—</span>
+    )}
   </span>
 );
