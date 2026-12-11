@@ -3,6 +3,7 @@
 import React from "react";
 import {
   IconCar,
+  IconClipboardCheck,
   IconDashboard,
   IconSchool,
   IconSteeringWheel,
@@ -32,6 +33,7 @@ import {
   LICENCE_APPLICATIONS_SCAN,
   THEORY_MY_SESSIONS,
   THEORY_TRAINING,
+  WRITTEN_TESTS,
   DASHBOARD,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
@@ -53,6 +55,7 @@ const buildNav = ({
   canViewVehicles,
   canViewTheory,
   canTrainTheory,
+  canViewWrittenTests,
 }: {
   canViewCustomers: boolean;
   /** Also false while the school is suspended (read-only). */
@@ -68,6 +71,8 @@ const buildNav = ({
   canViewTheory: boolean;
   /** THEORY_TRAINING_TRAIN (instructors too). */
   canTrainTheory: boolean;
+  /** WRITTEN_TEST_VIEW. */
+  canViewWrittenTests: boolean;
 }) => [
   {
     title: "Dashboard",
@@ -123,6 +128,18 @@ const buildNav = ({
         },
       ]
     : []),
+  // Official DMT exams. Practical tests join this group in a later chunk.
+  ...(canViewWrittenTests
+    ? [
+        {
+          title: "Examinations",
+          url: WRITTEN_TESTS,
+          icon: IconClipboardCheck,
+          collapsible: true,
+          items: [{ title: "Written Tests", url: WRITTEN_TESTS }],
+        },
+      ]
+    : []),
   {
     title: "Instructors",
     url: INSTRUCTORS,
@@ -167,6 +184,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     canViewVehicles: hasPermission(TenantPermission.VEHICLES_VIEW),
     canViewTheory: hasPermission(TenantPermission.THEORY_TRAINING_VIEW),
     canTrainTheory: hasPermission(TenantPermission.THEORY_TRAINING_TRAIN),
+    canViewWrittenTests: hasPermission(TenantPermission.WRITTEN_TEST_VIEW),
   });
 
   return (

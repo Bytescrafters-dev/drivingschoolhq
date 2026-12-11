@@ -34,6 +34,11 @@ export const theorySessionDetail = (id: string) =>
   `${THEORY_TRAINING}/sessions/${encodeURIComponent(id)}`;
 export const applicationDetail = (id: string) =>
   `${LICENCE_APPLICATIONS}/${encodeURIComponent(id)}`;
+/** The application's Stages tab with one stage opened (e.g. WRITTEN_TEST). */
+export const applicationStage = (id: string, stageType: string) =>
+  `${applicationDetail(id)}?tab=stages&stage=${encodeURIComponent(stageType)}`;
+/** The official DMT written exam. */
+export const WRITTEN_TESTS = "/written-tests";
 /** New application with the customer already chosen. */
 export const applicationCreateFor = (customerId: string) =>
   `${LICENCE_APPLICATIONS_CREATE}?customerId=${encodeURIComponent(customerId)}`;

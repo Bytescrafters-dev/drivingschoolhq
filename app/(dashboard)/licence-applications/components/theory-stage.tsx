@@ -174,17 +174,19 @@ const HistoryRow = ({ item, canOpenSessions }: { item: TheoryHistoryItem; canOpe
             <ul className="mt-2 grid gap-1.5 border-l pl-3">
               {item.events.map((e) => (
                 <li key={e.id} className="text-xs">
-                  <span className="font-medium">{THEORY_EVENT_LABELS[e.type] ?? e.type}</span>
+                  <span className="font-medium">{THEORY_EVENT_LABELS[e.kind] ?? e.kind}</span>
                   {e.outcome && ` → ${THEORY_OUTCOME_LABELS[e.outcome] ?? e.outcome}`}
-                  {e.attendanceStatus && !e.outcome && e.type === "ATTENDANCE_CORRECTED" &&
-                    ` → ${ATTENDANCE_LABELS[e.attendanceStatus] ?? e.attendanceStatus}`}
+                  {e.kind === "ATTENDANCE_CORRECTED" &&
+                    e.fromAttendance &&
+                    e.toAttendance &&
+                    ` ${ATTENDANCE_LABELS[e.fromAttendance] ?? e.fromAttendance} → ${ATTENDANCE_LABELS[e.toAttendance] ?? e.toAttendance}`}
                   <span className="text-muted-foreground">
                     {" "}
                     · {formatDateTime(e.createdAt)}
                     {e.actor && ` · ${e.actor.fullName}`}
                   </span>
                   {e.feedback && <div className="whitespace-pre-line">{e.feedback}</div>}
-                  {(e.reason || e.notes) && <div className="text-muted-foreground">{e.reason || e.notes}</div>}
+                  {e.notes && <div className="text-muted-foreground whitespace-pre-line">{e.notes}</div>}
                 </li>
               ))}
             </ul>

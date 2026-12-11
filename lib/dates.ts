@@ -50,6 +50,15 @@ export const todayInColombo = (): string =>
     day: "2-digit",
   }).format(new Date());
 
+/** The current time in Asia/Colombo, "HH:mm" (24-hour). */
+export const timeNowInColombo = (): string =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Colombo",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
+
 /** Local Date → value for <input type="datetime-local"> ("yyyy-MM-ddTHH:mm"). */
 export const toDateTimeLocal = (date: Date): string =>
   format(date, "yyyy-MM-dd'T'HH:mm");

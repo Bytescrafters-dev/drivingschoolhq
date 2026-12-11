@@ -234,15 +234,16 @@ export type TheoryEventType =
   | "ATTENDANCE_CORRECTED"
   | "OUTCOME_CORRECTED";
 
+/** A booking event (oldest first). Reasons and absence notes are in `notes`. */
 export type TheoryEvent = {
   id: string;
-  type: TheoryEventType | string;
-  outcome?: TheoryOutcome | null;
+  kind: TheoryEventType | string;
+  fromAttendance: AttendanceStatus | null;
+  toAttendance: AttendanceStatus | null;
+  outcome: TheoryOutcome | null;
   /** Outcome events only. */
-  feedback?: string | null;
-  notes?: string | null;
-  reason?: string | null;
-  attendanceStatus?: AttendanceStatus | null;
+  feedback: string | null;
+  notes: string | null;
   actor: PersonRef | null;
   createdAt: string;
 };

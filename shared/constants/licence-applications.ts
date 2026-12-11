@@ -13,6 +13,7 @@ import type {
   StageProgress,
   PaymentMethod,
   PriceReasonCode,
+  RevisablePriceReason,
   Settlement,
   StageApplicability,
 } from "@/types/licence-application";
@@ -29,14 +30,15 @@ export const PAYMENT_METHOD_LABELS = Object.fromEntries(
   PAYMENT_METHODS.map((m) => [m.value, m.label]),
 ) as Record<PaymentMethod, string>;
 
-export const PRICE_REASONS: { value: PriceReasonCode; label: string }[] = [
+export const PRICE_REASONS: { value: RevisablePriceReason; label: string }[] = [
   { value: "DISCOUNT", label: "Discount" },
   { value: "CORRECTION", label: "Correction" },
   { value: "OTHER", label: "Other" },
 ];
-export const PRICE_REASON_LABELS = Object.fromEntries(
-  PRICE_REASONS.map((r) => [r.value, r.label]),
-) as Record<PriceReasonCode, string>;
+export const PRICE_REASON_LABELS: Record<PriceReasonCode, string> = {
+  ...(Object.fromEntries(PRICE_REASONS.map((r) => [r.value, r.label])) as Record<RevisablePriceReason, string>),
+  WRITTEN_TEST_REEXAMINATION_FEE: "Re-examination fee",
+};
 
 export const SETTLEMENT_LABELS: Record<Settlement, string> = {
   UNINITIALIZED: "No price agreed",

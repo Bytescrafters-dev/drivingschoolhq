@@ -753,6 +753,16 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                 hasPermission(TenantPermission.THEORY_TRAINING_VIEW) ||
                 hasPermission(TenantPermission.THEORY_TRAINING_TRAIN),
             }}
+            writtenTest={{
+              canView: hasPermission(TenantPermission.WRITTEN_TEST_VIEW),
+              // Capabilities decide per action (on-hold and closed rules); these hide while read-only.
+              canManage: canWrite(TenantPermission.WRITTEN_TEST_MANAGE),
+              canCorrect: canWrite(TenantPermission.WRITTEN_TEST_CORRECT),
+              canAddFee:
+                canWrite(TenantPermission.APPLICATION_PRICE_REVISE) &&
+                hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW),
+              canReopenTheory: canWrite(TenantPermission.THEORY_TRAINING_CORRECT),
+            }}
           />
         </TabsContent>
 

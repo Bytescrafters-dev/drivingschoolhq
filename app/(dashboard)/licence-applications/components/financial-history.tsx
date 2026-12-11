@@ -77,7 +77,11 @@ const RowBody = ({ row }: { row: HistoryRow }) => {
             Price changed{item.previousAmount ? ` from ${formatLKR(item.previousAmount)}` : ""} to{" "}
             {formatLKR(item.agreedAmount)}
             {item.reasonCode && (
-              <span className="text-muted-foreground font-normal"> · {PRICE_REASON_LABELS[item.reasonCode]}</span>
+              <span className="text-muted-foreground font-normal">
+                {" "}
+                · {PRICE_REASON_LABELS[item.reasonCode] ?? item.reasonCode}
+                {item.writtenTestAttemptId && " (after a failed written test)"}
+              </span>
             )}
           </p>
           {item.notes && <Detail>{item.notes}</Detail>}

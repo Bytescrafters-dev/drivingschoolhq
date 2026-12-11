@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { ChevronDownIcon, HistoryIcon, ShieldQuestionIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -56,6 +57,7 @@ import type {
 } from "@/types/licence-application";
 import { MedicalHeaderLine, MedicalStage } from "./medical-stage";
 import { TheoryHeaderLine, TheoryStage, type TheoryAccess } from "./theory-stage";
+import { WrittenTestHeaderLine, WrittenTestStage, type WrittenTestAccess } from "./written-test-stage";
 
 export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
   const label = STAGE_APPLICABILITY_LABELS[value];
@@ -107,7 +109,7 @@ type MedicalAccess = {
   canViewScans: boolean;
 };
 
-type StageAccess = { medical: MedicalAccess; theory: TheoryAccess };
+type StageAccess = { medical: MedicalAccess; theory: TheoryAccess; writtenTest: WrittenTestAccess };
 
 /** Stage types with their own module: the collapsed line and the expanded body. */
 const STAGE_DETAILS: Record<
@@ -135,6 +137,11 @@ const STAGE_DETAILS: Record<
     header: (stage) => stage.theory && <TheoryHeaderLine theory={stage.theory} />,
     body: (stage, { theory }) => <TheoryStage theory={stage.theory} access={theory} />,
     notRequired: (stage) => stage.theory?.summaryCode === "NOT_REQUIRED",
+  },
+  WRITTEN_TEST: {
+    header: (stage) => stage.writtenTest && <WrittenTestHeaderLine summary={stage.writtenTest} />,
+    body: (stage, { writtenTest }) => <WrittenTestStage summary={stage.writtenTest} access={writtenTest} />,
+    notRequired: (stage) => stage.writtenTest?.summaryCode === "NOT_REQUIRED",
   },
 };
 
@@ -279,6 +286,7 @@ const ConfirmForm = ({
             code === "STAGE_NOT_CONDITIONAL" ||
             code === "STAGE_FOLLOWS_WRITTEN_TEST" ||
             code === "STAGE_CLASS_WITHDRAWN" ||
+            code === "WRITTEN_TEST_HAS_RECORDS" ||
             code === "APPLICATION_STAGE_NOT_FOUND" ||
             code === "INVALID_APPLICATION_TRANSITION" ||
             code === "BRANCH_CLOSED"
@@ -362,14 +370,20 @@ const StageList = ({
   canConfirm,
   onConfirm,
   access,
+  openStageType,
 }: {
   stages: ApplicationStage[];
   canConfirm: boolean;
   onConfirm: (stage: ApplicationStage) => void;
   access: StageAccess;
+  /** `?stage=` from a link (e.g. the Written Tests page): opened on arrival. */
+  openStageType: string | null;
 }) => (
   // Several can be open at once.
-  <Accordion type="multiple">
+  <Accordion
+    type="multiple"
+    defaultValue={openStageType ? stages.filter((s) => s.stageType === openStageType).map((s) => s.id) : []}
+  >
     {stages.map((s) => (
       <StageRow key={s.id} stage={s} canConfirm={canConfirm} onConfirm={onConfirm} access={access} />
     ))}
@@ -384,6 +398,7 @@ export const StagesTab = ({
   canManageMedical,
   canViewScans,
   theory,
+  writtenTest,
 }: {
   applicationId: string;
   /** APPLICATIONS_MANAGE and the application is open. */
@@ -396,11 +411,15 @@ export const StagesTab = ({
   canViewScans: boolean;
   /** Written test training access (without the application id). */
   theory: Omit<TheoryAccess, "applicationId">;
+  /** Official written test access (without the application id). */
+  writtenTest: Omit<WrittenTestAccess, "applicationId">;
 }) => {
   const stages = useApplicationStages(applicationId);
+  const openStageType = useSearchParams().get("stage");
   const access: StageAccess = {
     medical: { applicationId, canView: canViewMedical, canManage: canManageMedical, canViewScans },
     theory: { applicationId, ...theory },
+    writtenTest: { applicationId, ...writtenTest },
   };
   const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
 
@@ -429,7 +448,7 @@ export const StagesTab = ({
     <div className="grid gap-6">
       <p className="text-muted-foreground text-sm">
         Steps of this application. Open a step for its details. Progress is worked out from what&apos;s
-        recorded (the medical and written test training so far; other steps come in later modules). A stage to confirm with the
+        recorded (the medical, written test training and the written test so far; other steps come in later modules). A stage to confirm with the
         DMT never means &ldquo;not needed&rdquo; until it&apos;s confirmed.
       </p>
       {groups.shared.length > 0 && (
@@ -438,7 +457,7 @@ export const StagesTab = ({
             <CardTitle>Application</CardTitle>
           </CardHeader>
           <CardContent>
-            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} access={access} />
+            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} access={access} openStageType={openStageType} />
           </CardContent>
         </Card>
       )}
@@ -457,7 +476,7 @@ export const StagesTab = ({
             <CardDescription>Training and the practical test for this class.</CardDescription>
           </CardHeader>
           <CardContent>
-            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} access={access} />
+            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} access={access} openStageType={openStageType} />
           </CardContent>
         </Card>
       ))}

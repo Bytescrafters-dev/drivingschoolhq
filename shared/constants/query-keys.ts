@@ -1,3 +1,4 @@
+import type { WrittenTestFilters } from "@/types/written-test";
 import type { InstructorProfileState } from "@/types/instructor";
 import type { CustomerListFilters } from "@/types/customer";
 import type { ApplicationListFilters } from "@/types/licence-application";
@@ -12,6 +13,13 @@ import type {
 
 export const queryKeys = {
   me: ["tenant", "me"] as const,
+  // The official written test. Application-side data lives under `applications`.
+  writtenTests: {
+    all: ["written-tests"] as const,
+    /** Branch-scoped. */
+    list: (branchId: string, filters: WrittenTestFilters) => ["written-tests", "list", branchId, filters] as const,
+    attempt: (id: string) => ["written-tests", "attempt", id] as const,
+  },
   // Theory (written test) training. Any write invalidates `theory.all`.
   theory: {
     all: ["theory"] as const,
@@ -69,6 +77,10 @@ export const queryKeys = {
   },
   applications: {
     all: ["applications"] as const,
+    /** Written test overview + paged history. */
+    writtenTests: (id: string, page: number) => ["applications", "written-tests", id, page] as const,
+    /** Readiness for a proposed exam date (always fresh). */
+    examReadiness: (id: string, date: string) => ["applications", "exam-readiness", id, date] as const,
     types: ["applications", "types"] as const,
     /** Branch-scoped: availability depends on the working branch. */
     options: (branchId: string, typeId: string) =>

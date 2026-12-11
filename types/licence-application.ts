@@ -1,4 +1,5 @@
 import type { TheorySummary } from "@/types/theory-training";
+import type { WrittenTestSummary } from "@/types/written-test";
 import type { District } from "@/shared/constants/districts";
 import type { DrivingConditionType, Gender } from "@/types/customer";
 import type { PaginatedResponse } from "@/types/pagination";
@@ -274,7 +275,10 @@ export type CloseApplicationInput = {
   financialReason?: string;
 };
 
-export type PriceReasonCode = "DISCOUNT" | "CORRECTION" | "OTHER";
+/** Reasons staff choose when revising the price. */
+export type RevisablePriceReason = "DISCOUNT" | "CORRECTION" | "OTHER";
+/** Every recorded reason (a re-examination fee comes from a failed written test). */
+export type PriceReasonCode = RevisablePriceReason | "WRITTEN_TEST_REEXAMINATION_FEE";
 
 export type PaymentInput = {
   /** New per payment form; the same one on retry. */
@@ -300,7 +304,7 @@ export type PriceRevisionInput = {
   expectedFinancialSequence: number;
   /** The new total, never a difference. */
   amount: string;
-  reasonCode: PriceReasonCode;
+  reasonCode: RevisablePriceReason;
   notes: string;
 };
 
@@ -341,6 +345,8 @@ export type PriceHistoryItem = HistoryBase & {
   change: string | null;
   notes: string | null;
   classAmendmentId: string | null;
+  /** Set for a re-examination fee (the failed written test it follows). */
+  writtenTestAttemptId?: string | null;
 };
 
 export type LedgerHistoryItem = HistoryBase &
@@ -519,6 +525,8 @@ export type ApplicationStage = {
   medical?: MedicalStageSummary | null;
   /** THEORY_TRAINING only (Chunk 11). */
   theory?: TheorySummary | null;
+  /** WRITTEN_TEST only (Chunk 12). */
+  writtenTest?: WrittenTestSummary | null;
 };
 
 export type StageDeterminationInput = {

@@ -23,6 +23,7 @@ import {
   LICENCE_APPLICATIONS_SCAN,
   THEORY_MY_SESSIONS,
   THEORY_TRAINING,
+  WRITTEN_TESTS,
 } from "@/shared/constants/pageUrls";
 
 const resolvePageHeader = (pathname: string) => {
@@ -37,6 +38,7 @@ const resolvePageHeader = (pathname: string) => {
   if (pathname.startsWith(`${LICENCE_APPLICATIONS}/`)) return "Licence application";
   if (pathname === THEORY_TRAINING) return "Written test training";
   if (pathname === THEORY_MY_SESSIONS) return "My written test sessions";
+  if (pathname === WRITTEN_TESTS) return "Written tests";
   if (pathname.startsWith(`${THEORY_TRAINING}/sessions/`)) return "Training session";
   if (pathname === CUSTOMERS) return "Customers";
   if (pathname === CUSTOMERS_CREATE) return "Register customer";

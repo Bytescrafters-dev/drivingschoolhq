@@ -248,6 +248,31 @@ const MESSAGES: Record<string, string> = {
     "Nothing is due either way any more. Confirm again.",
   VEHICLE_CLASS_NOT_PERMITTED:
     "The branch grade changed. Review the classes again.",
+  // Written test (official DMT exam, Chunk 12)
+  WRITTEN_TEST_NOT_FOUND: "That exam appointment wasn't found. The page has been reloaded.",
+  APPLICATION_NOT_ACTIVE_FOR_EXAM: "Exams are scheduled for active applications only. Activate it or take it off hold first.",
+  WRITTEN_TEST_NOT_APPLICABLE: "The written test isn't needed for this application.",
+  WRITTEN_TEST_REQUIREMENT_UNRESOLVED: "Confirm with the DMT whether the written test is required first (Stages).",
+  UNRESOLVED_WRITTEN_TEST_EXISTS: "Record what happened at the current appointment first.",
+  WRITTEN_TEST_ALREADY_PASSED: "The written test is already passed.",
+  EXAM_READINESS_ACKNOWLEDGEMENT_REQUIRED: "Review and tick the warnings before scheduling.",
+  EXAM_READINESS_CHANGED: "Something changed since you reviewed it. Check the warnings again.",
+  EXAM_APPOINTMENT_IN_PAST: "That date or time has passed. Past exams are recorded with “Record a past exam”.",
+  EXAM_EVENT_IN_FUTURE: "The exam date can't be in the future.",
+  EXAM_DATE_BEFORE_APPOINTMENT: "The exam date can't be before the appointment date. Fix the appointment first.",
+  EXAM_NOT_YET_HELD: "The appointment hasn't happened yet, so it can't be marked absent.",
+  ACTUAL_EXAM_DATE_REQUIRED: "Confirm the date they sat the exam.",
+  WRITTEN_TEST_SCORE_INVALID: "The score must be between 0 and the maximum.",
+  WRITTEN_TEST_OPTION_REQUIRES_FAILURE: "A re-examination fee or more training only goes with a failed exam.",
+  WRITTEN_TEST_RESULT_ALREADY_RECORDED:
+    "The result is already recorded. Add the fee with “Add re-examination fee”, or arrange classes in Written Test Training.",
+  WRITTEN_TEST_FEE_ALREADY_RECORDED: "A re-examination fee is already recorded for this exam.",
+  WRITTEN_TEST_NOT_FAILED: "A re-examination fee only follows a failed exam.",
+  INVALID_FEE_AMOUNT: "That fee amount isn't allowed (it's too large or not a valid amount).",
+  INVALID_WRITTEN_TEST_TRANSITION: "This appointment can't do that any more. The page has been reloaded.",
+  EXAM_RESULT_REQUIRES_REVIEW: "Another appointment is still open. Record or cancel it before recording this pass.",
+  CONCURRENT_MODIFICATION: "Someone else changed this just now. The page has been reloaded; check and try again.",
+  WRITTEN_TEST_HAS_RECORDS: "The written test has a pass or an open appointment, so it can't be marked not needed.",
 };
 
 /**
