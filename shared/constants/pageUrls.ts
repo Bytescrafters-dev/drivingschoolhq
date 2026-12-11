@@ -27,6 +27,11 @@ export const LICENCE_APPLICATIONS = "/licence-applications";
 export const LICENCE_APPLICATIONS_CREATE = "/licence-applications/create";
 /** Find an application by its Student Training ID (QR or number). */
 export const LICENCE_APPLICATIONS_SCAN = "/licence-applications/scan";
+/** Written test (theory) training. */
+export const THEORY_TRAINING = "/theory-training";
+export const THEORY_MY_SESSIONS = "/theory-training/my-sessions";
+export const theorySessionDetail = (id: string) =>
+  `${THEORY_TRAINING}/sessions/${encodeURIComponent(id)}`;
 export const applicationDetail = (id: string) =>
   `${LICENCE_APPLICATIONS}/${encodeURIComponent(id)}`;
 /** New application with the customer already chosen. */

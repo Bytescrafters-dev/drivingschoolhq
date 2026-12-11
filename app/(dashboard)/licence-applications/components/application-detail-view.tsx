@@ -744,6 +744,15 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
             canViewMedical={hasPermission(TenantPermission.MEDICAL_ASSESSMENTS_VIEW)}
             canManageMedical={open && canWrite(TenantPermission.MEDICAL_ASSESSMENTS_MANAGE)}
             canViewScans={hasPermission(TenantPermission.APPLICATIONS_MANAGE)}
+            theory={{
+              branch: a.branch,
+              canView: hasPermission(TenantPermission.THEORY_TRAINING_VIEW),
+              canManage: open && canWrite(TenantPermission.THEORY_TRAINING_MANAGE),
+              canCorrect: open && canWrite(TenantPermission.THEORY_TRAINING_CORRECT),
+              canOpenSessions:
+                hasPermission(TenantPermission.THEORY_TRAINING_VIEW) ||
+                hasPermission(TenantPermission.THEORY_TRAINING_TRAIN),
+            }}
           />
         </TabsContent>
 

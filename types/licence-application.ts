@@ -1,3 +1,4 @@
+import type { TheorySummary } from "@/types/theory-training";
 import type { District } from "@/shared/constants/districts";
 import type { DrivingConditionType, Gender } from "@/types/customer";
 import type { PaginatedResponse } from "@/types/pagination";
@@ -516,6 +517,8 @@ export type ApplicationStage = {
   determinations: StageDetermination[];
   /** MEDICAL_ASSESSMENT only (Chunk 10). */
   medical?: MedicalStageSummary | null;
+  /** THEORY_TRAINING only (Chunk 11). */
+  theory?: TheorySummary | null;
 };
 
 export type StageDeterminationInput = {

@@ -4,6 +4,7 @@ import React from "react";
 import {
   IconCar,
   IconDashboard,
+  IconSchool,
   IconSteeringWheel,
   IconUsers,
 } from "@tabler/icons-react";
@@ -29,6 +30,8 @@ import {
   LICENCE_APPLICATIONS,
   LICENCE_APPLICATIONS_CREATE,
   LICENCE_APPLICATIONS_SCAN,
+  THEORY_MY_SESSIONS,
+  THEORY_TRAINING,
   DASHBOARD,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
@@ -48,6 +51,8 @@ const buildNav = ({
   canScanStudentIds,
   canViewInstructors,
   canViewVehicles,
+  canViewTheory,
+  canTrainTheory,
 }: {
   canViewCustomers: boolean;
   /** Also false while the school is suspended (read-only). */
@@ -59,6 +64,10 @@ const buildNav = ({
   canScanStudentIds: boolean;
   canViewInstructors: boolean;
   canViewVehicles: boolean;
+  /** THEORY_TRAINING_VIEW. */
+  canViewTheory: boolean;
+  /** THEORY_TRAINING_TRAIN (instructors too). */
+  canTrainTheory: boolean;
 }) => [
   {
     title: "Dashboard",
@@ -90,6 +99,25 @@ const buildNav = ({
               : []),
             ...(canScanStudentIds
               ? [{ title: "Scan Student ID", url: LICENCE_APPLICATIONS_SCAN }]
+              : []),
+          ],
+        },
+      ]
+    : []),
+  // Practical training joins this group in a later chunk.
+  ...(canViewTheory || canTrainTheory
+    ? [
+        {
+          title: "Trainings",
+          url: canViewTheory ? THEORY_TRAINING : THEORY_MY_SESSIONS,
+          icon: IconSchool,
+          collapsible: true,
+          items: [
+            ...(canViewTheory
+              ? [{ title: "Written Test Training", url: THEORY_TRAINING }]
+              : []),
+            ...(canTrainTheory
+              ? [{ title: "My Written Test Sessions", url: THEORY_MY_SESSIONS }]
               : []),
           ],
         },
@@ -137,6 +165,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     canScanStudentIds: canWrite(TenantPermission.APPLICATIONS_SCAN),
     canViewInstructors: hasPermission(TenantPermission.INSTRUCTORS_VIEW),
     canViewVehicles: hasPermission(TenantPermission.VEHICLES_VIEW),
+    canViewTheory: hasPermission(TenantPermission.THEORY_TRAINING_VIEW),
+    canTrainTheory: hasPermission(TenantPermission.THEORY_TRAINING_TRAIN),
   });
 
   return (

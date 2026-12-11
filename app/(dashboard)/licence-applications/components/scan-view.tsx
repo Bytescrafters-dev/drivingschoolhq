@@ -26,7 +26,7 @@ import { isOpenStatus, scanErrorMessage, scanLookupInput } from "@/lib/licence-a
 import { applicationDetail } from "@/shared/constants/pageUrls";
 import { TenantPermission } from "@/shared/constants/permissions";
 import type { ScanInput, ScanResult } from "@/types/licence-application";
-import { CameraScanner } from "./camera-scanner";
+import { CameraScanner } from "@/components/common/qr-camera-scanner";
 
 const statusNote = (status: ScanResult["application"]["status"]): string | null => {
   if (status === "DRAFT") return "Draft: not activated yet.";

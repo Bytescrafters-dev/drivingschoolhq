@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDownIcon, HistoryIcon, ShieldQuestionIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -55,6 +55,7 @@ import type {
   StageProgress,
 } from "@/types/licence-application";
 import { MedicalHeaderLine, MedicalStage } from "./medical-stage";
+import { TheoryHeaderLine, TheoryStage, type TheoryAccess } from "./theory-stage";
 
 export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
   const label = STAGE_APPLICABILITY_LABELS[value];
@@ -106,23 +107,54 @@ type MedicalAccess = {
   canViewScans: boolean;
 };
 
+type StageAccess = { medical: MedicalAccess; theory: TheoryAccess };
+
+/** Stage types with their own module: the collapsed line and the expanded body. */
+const STAGE_DETAILS: Record<
+  string,
+  {
+    header: (stage: ApplicationStage) => ReactNode;
+    body: (stage: ApplicationStage, access: StageAccess) => ReactNode;
+    notRequired: (stage: ApplicationStage) => boolean;
+  }
+> = {
+  MEDICAL_ASSESSMENT: {
+    header: (stage) => stage.medical && <MedicalHeaderLine medical={stage.medical} />,
+    body: (stage, { medical }) => (
+      <MedicalStage
+        applicationId={medical.applicationId}
+        medical={stage.medical}
+        canView={medical.canView}
+        canManage={medical.canManage}
+        canViewScans={medical.canViewScans}
+      />
+    ),
+    notRequired: (stage) => stage.medical?.summaryCode === "NOT_REQUIRED",
+  },
+  THEORY_TRAINING: {
+    header: (stage) => stage.theory && <TheoryHeaderLine theory={stage.theory} />,
+    body: (stage, { theory }) => <TheoryStage theory={stage.theory} access={theory} />,
+    notRequired: (stage) => stage.theory?.summaryCode === "NOT_REQUIRED",
+  },
+};
+
 const StageRow = ({
   stage,
   canConfirm,
   onConfirm,
-  medicalAccess,
+  access,
 }: {
   stage: ApplicationStage;
   canConfirm: boolean;
   onConfirm: (stage: ApplicationStage) => void;
-  medicalAccess: MedicalAccess;
+  access: StageAccess;
 }) => {
   const withdrawn = stage.vehicleClass?.status === "WITHDRAWN";
   const confirmable = canConfirm && canConfirmStage(stage);
   const followsWrittenTest =
     stage.stageType === "THEORY_TRAINING" && stage.configuredApplicability === "CONDITIONAL";
-  const isMedical = stage.stageType === "MEDICAL_ASSESSMENT";
-  const muted = stage.applicability === "EXEMPT" || stage.medical?.summaryCode === "NOT_REQUIRED";
+  const details = STAGE_DETAILS[stage.stageType];
+  const muted = stage.applicability === "EXEMPT" || Boolean(details?.notRequired(stage));
 
   return (
     <AccordionItem value={stage.id} className={cn(withdrawn && "opacity-60")}>
@@ -140,7 +172,7 @@ const StageRow = ({
               {stage.kind === "OFFICIAL" ? "DMT step" : "School training"}
               {followsWrittenTest && " · Follows the written test"}
             </span>
-            {isMedical && stage.medical && <MedicalHeaderLine medical={stage.medical} />}
+            {details?.header(stage)}
           </span>
         </AccordionTrigger>
         {confirmable && stage.needsDetermination && (
@@ -151,14 +183,8 @@ const StageRow = ({
         )}
       </div>
       <AccordionContent className="grid gap-4">
-        {isMedical ? (
-          <MedicalStage
-            applicationId={medicalAccess.applicationId}
-            medical={stage.medical}
-            canView={medicalAccess.canView}
-            canManage={medicalAccess.canManage}
-            canViewScans={medicalAccess.canViewScans}
-          />
+        {details ? (
+          details.body(stage, access)
         ) : (
           <p className="text-muted-foreground text-xs">Progress for this step is tracked in a later module.</p>
         )}
@@ -335,17 +361,17 @@ const StageList = ({
   stages,
   canConfirm,
   onConfirm,
-  medicalAccess,
+  access,
 }: {
   stages: ApplicationStage[];
   canConfirm: boolean;
   onConfirm: (stage: ApplicationStage) => void;
-  medicalAccess: MedicalAccess;
+  access: StageAccess;
 }) => (
   // Several can be open at once.
   <Accordion type="multiple">
     {stages.map((s) => (
-      <StageRow key={s.id} stage={s} canConfirm={canConfirm} onConfirm={onConfirm} medicalAccess={medicalAccess} />
+      <StageRow key={s.id} stage={s} canConfirm={canConfirm} onConfirm={onConfirm} access={access} />
     ))}
   </Accordion>
 );
@@ -357,6 +383,7 @@ export const StagesTab = ({
   canViewMedical,
   canManageMedical,
   canViewScans,
+  theory,
 }: {
   applicationId: string;
   /** APPLICATIONS_MANAGE and the application is open. */
@@ -367,13 +394,13 @@ export const StagesTab = ({
   canManageMedical: boolean;
   /** APPLICATIONS_MANAGE: open certificate scans. */
   canViewScans: boolean;
+  /** Written test training access (without the application id). */
+  theory: Omit<TheoryAccess, "applicationId">;
 }) => {
   const stages = useApplicationStages(applicationId);
-  const medicalAccess: MedicalAccess = {
-    applicationId,
-    canView: canViewMedical,
-    canManage: canManageMedical,
-    canViewScans,
+  const access: StageAccess = {
+    medical: { applicationId, canView: canViewMedical, canManage: canManageMedical, canViewScans },
+    theory: { applicationId, ...theory },
   };
   const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
 
@@ -402,7 +429,7 @@ export const StagesTab = ({
     <div className="grid gap-6">
       <p className="text-muted-foreground text-sm">
         Steps of this application. Open a step for its details. Progress is worked out from what&apos;s
-        recorded (the medical so far; other steps come in later modules). A stage to confirm with the
+        recorded (the medical and written test training so far; other steps come in later modules). A stage to confirm with the
         DMT never means &ldquo;not needed&rdquo; until it&apos;s confirmed.
       </p>
       {groups.shared.length > 0 && (
@@ -411,7 +438,7 @@ export const StagesTab = ({
             <CardTitle>Application</CardTitle>
           </CardHeader>
           <CardContent>
-            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} medicalAccess={medicalAccess} />
+            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} access={access} />
           </CardContent>
         </Card>
       )}
@@ -430,7 +457,7 @@ export const StagesTab = ({
             <CardDescription>Training and the practical test for this class.</CardDescription>
           </CardHeader>
           <CardContent>
-            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} medicalAccess={medicalAccess} />
+            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} access={access} />
           </CardContent>
         </Card>
       ))}

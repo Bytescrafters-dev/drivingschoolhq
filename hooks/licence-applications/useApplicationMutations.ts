@@ -111,6 +111,8 @@ const applyResponse = (queryClient: QueryClient, response: ApplicationResponse) 
     queryKeys.applications.detail(response.application.id),
     response,
   );
+  // Closing an application cancels its theory bookings.
+  void queryClient.invalidateQueries({ queryKey: queryKeys.theory.all });
   return queryClient.invalidateQueries({ queryKey: queryKeys.applications.all });
 };
 

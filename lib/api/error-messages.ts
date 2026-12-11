@@ -139,6 +139,32 @@ const MESSAGES: Record<string, string> = {
     "This customer already has an open application in another branch.",
   APPLICATION_NOT_FOUND: "Application not found.",
   SCAN_CODE_INVALID: "That QR isn't a Student Training ID.",
+  // Theory (written test) training
+  THEORY_SESSION_NOT_FOUND: "This session no longer exists, or isn't yours to open.",
+  SESSION_START_IN_PAST: "A new session can't start in the past.",
+  SESSION_TIMES_INVALID: "The end must be after the start.",
+  SESSION_NOT_SCHEDULED: "This session has started, ended or been cancelled. It has been reloaded.",
+  SESSION_OVERDUE: "This session's time has passed. Reschedule or cancel it first.",
+  SESSION_CAPACITY_BELOW_ENROLMENT: "More applicants are booked than the new capacity.",
+  SESSION_CAPACITY_EXCEEDED: "This session is full.",
+  TRAINER_NOT_ELIGIBLE:
+    "That person can't train in this branch (inactive, not allowed to train, or no access to the branch).",
+  TRAINER_SCHEDULE_CONFLICT: "The trainer has another session at that time.",
+  TRAINER_ASSIGNMENT_LOCKED: "The trainer can't be changed once the session has started.",
+  TRAINER_REQUIRED: "Assign a trainer first.",
+  ASSIGNED_TRAINER_ONLY: "Only the assigned trainer can do this.",
+  TRAINER_ALREADY_IN_SESSION: "You're already running another session. Complete it first.",
+  APPLICATION_SCHEDULE_CONFLICT: "An applicant is booked into another session at that time.",
+  DUPLICATE_ENROLMENT: "Already booked into this session.",
+  APPLICATION_NOT_OPEN: "This application is closed.",
+  THEORY_TRAINING_NOT_APPLICABLE:
+    "Written test training isn't needed for this application, or the written test still needs confirming.",
+  THEORY_TRAINING_ALREADY_COMPLETED: "Written test training is already complete. Reopen the stage first.",
+  THEORY_TRAINING_NOT_COMPLETED: "Written test training isn't complete, so there's nothing to reopen.",
+  BULK_ENROLMENT_FAILED: "Nobody was booked: some applicants can't join. See each one below.",
+  PENDING_ATTENDANCE: "Some applicants have no attendance yet.",
+  PARTICIPANT_NOT_ATTENDED: "Outcomes are only for applicants who attended.",
+  OUTCOME_ALREADY_RECORDED: "An outcome is already recorded. Use a correction instead.",
   // Medical assessment
   MEDICAL_ASSESSMENT_DATE_IN_FUTURE: "The assessment date can't be in the future.",
   CERTIFICATE_ISSUE_DATE_IN_FUTURE: "The certificate issue date can't be in the future.",
@@ -241,6 +267,10 @@ export const getApiErrorMessage = (
   }
   return fallback;
 };
+
+/** Copy for a bare code (e.g. per-item errors inside `details`). */
+export const messageForCode = (code: string | undefined, fallback: string): string =>
+  (code && MESSAGES[code]) || fallback;
 
 /** The backend error code, when `error` is an `ApiError` that carries one. */
 export const getApiErrorCode = (error: unknown): string | undefined =>

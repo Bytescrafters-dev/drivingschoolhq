@@ -2,6 +2,7 @@ import type { InstructorProfileState } from "@/types/instructor";
 import type { CustomerListFilters } from "@/types/customer";
 import type { ApplicationListFilters } from "@/types/licence-application";
 import type { StaffListFilters } from "@/types/staff";
+import type { TheorySessionFilters } from "@/types/theory-training";
 import type { MaintenanceFilters, VehicleListFilters } from "@/types/vehicle";
 import type {
   BookingKind,
@@ -11,6 +12,23 @@ import type {
 
 export const queryKeys = {
   me: ["tenant", "me"] as const,
+  // Theory (written test) training. Any write invalidates `theory.all`.
+  theory: {
+    all: ["theory"] as const,
+    /** Branch-scoped. */
+    sessions: (branchId: string, filters: TheorySessionFilters) =>
+      ["theory", "sessions", branchId, filters] as const,
+    session: (id: string) => ["theory", "session", id] as const,
+    /** Branch-scoped. */
+    trainers: (branchId: string) => ["theory", "trainers", branchId] as const,
+    eligibleApplications: (sessionId: string, search: string) =>
+      ["theory", "eligible-applications", sessionId, search] as const,
+    /** Branch-scoped. */
+    followUps: (branchId: string) => ["theory", "follow-ups", branchId] as const,
+    /** The signed-in user's sessions (not branch-scoped). */
+    mySessions: (scope: string, page: number, pageSize: number) =>
+      ["theory", "my-sessions", scope, page, pageSize] as const,
+  },
   branches: {
     all: ["branches"] as const,
     list: (includeClosed: boolean) => ["branches", { includeClosed }] as const,
@@ -77,6 +95,9 @@ export const queryKeys = {
       ["applications", "document-file", id, documentId, fileId] as const,
     /** Medical details and history (MEDICAL_ASSESSMENTS_VIEW). */
     medical: (id: string) => ["applications", "medical", id] as const,
+    /** Theory stage summary + paged history. */
+    theory: (id: string, page: number) => ["applications", "theory", id, page] as const,
+    availableSessions: (id: string) => ["applications", "available-sessions", id] as const,
     /**
      * Card data (audited as a print): fetched per preview, never kept. Not
      * under "applications", so invalidating applications never re-prints.
