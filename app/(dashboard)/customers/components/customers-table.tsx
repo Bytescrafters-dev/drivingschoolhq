@@ -25,7 +25,14 @@ import {
   SpecialAssessmentBadge,
 } from "@/components/customers/customer-badges";
 
-const HEADERS = ["Customer no.", "Name", "NIC / passport", "Phone", "Registered at", "Status"];
+const HEADERS = [
+  "Customer no.",
+  "Name",
+  "NIC / passport",
+  "Phone",
+  "Registered at",
+  "Status",
+];
 
 export const CustomersTableSkeleton = () => (
   <div className="overflow-hidden rounded-lg border" aria-busy="true">
@@ -73,15 +80,13 @@ const columns: ColumnDef<CustomerSummary>[] = [
       const c = row.original;
       return (
         <div className="grid gap-0.5">
-          <span className="font-medium">{c.nameWithInitials}</span>
+          <span className="flex items-center gap-2">
+            <span className="font-medium">{c.nameWithInitials}</span>
+            {c.requiresSpecialDrivingAssessment && <SpecialAssessmentBadge />}
+          </span>
           <span className="text-muted-foreground text-xs">
             {c.otherNames} {c.lastName}
           </span>
-          {c.requiresSpecialDrivingAssessment && (
-            <span>
-              <SpecialAssessmentBadge />
-            </span>
-          )}
         </div>
       );
     },
@@ -118,7 +123,11 @@ const columns: ColumnDef<CustomerSummary>[] = [
   },
 ];
 
-export const CustomersTable = ({ customers }: { customers: CustomerSummary[] }) => {
+export const CustomersTable = ({
+  customers,
+}: {
+  customers: CustomerSummary[];
+}) => {
   const table = useReactTable({
     data: customers,
     columns,
@@ -134,7 +143,10 @@ export const CustomersTable = ({ customers }: { customers: CustomerSummary[] }) 
             <TableRow key={group.id}>
               {group.headers.map((header) => (
                 <TableHead key={header.id} className="whitespace-nowrap">
-                  {flexRender(header.column.columnDef.header, header.getContext())}
+                  {flexRender(
+                    header.column.columnDef.header,
+                    header.getContext(),
+                  )}
                 </TableHead>
               ))}
             </TableRow>

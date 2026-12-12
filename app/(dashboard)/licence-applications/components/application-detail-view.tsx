@@ -83,20 +83,31 @@ import {
 import { countryName } from "@/shared/constants/countries";
 import { CONDITION_LABELS, GENDER_LABELS } from "@/shared/constants/customers";
 import { districtLabel } from "@/shared/constants/districts";
-import { LICENCE_APPLICATIONS, customerDetail } from "@/shared/constants/pageUrls";
+import {
+  LICENCE_APPLICATIONS,
+  customerDetail,
+} from "@/shared/constants/pageUrls";
 import { TenantPermission } from "@/shared/constants/permissions";
 import type { Application } from "@/types/licence-application";
 import {
   ApplicantAvatar,
   ApplicationStatusBadge,
 } from "@/components/licence-applications/application-badges";
-import { CloseApplicationDialog, type CloseMode } from "./close-application-dialog";
+import {
+  CloseApplicationDialog,
+  type CloseMode,
+} from "./close-application-dialog";
 import { ChangeClassesDialog } from "./change-classes-dialog";
 import { EditLicenceDialog } from "./edit-draft-dialogs";
 import { PackageCard } from "./package-card";
 import { DocumentsTab } from "./documents-tab";
 import { GuidelinesTab } from "./guidelines-tab";
-import { ActivateDialog, HoldDialog, ReadinessCard, ResumeDialog } from "./lifecycle";
+import {
+  ActivateDialog,
+  HoldDialog,
+  ReadinessCard,
+  ResumeDialog,
+} from "./lifecycle";
 import { StudentIdDialog } from "./student-id-card";
 import { PaymentsTab } from "./payments-tab";
 import { StagesTab } from "./stages-tab";
@@ -142,7 +153,8 @@ const ApplicantCard = ({
 
   const doRefresh = () =>
     refresh.mutate(undefined, {
-      onSuccess: () => toast.success("Applicant details refreshed from the customer"),
+      onSuccess: () =>
+        toast.success("Applicant details refreshed from the customer"),
       onError: (e) => {
         if (!isGloballyHandledError(e)) toast.error(getApiErrorMessage(e));
       },
@@ -159,7 +171,9 @@ const ApplicantCard = ({
         </CardDescription>
         <CardAction>
           <Button asChild variant="ghost" size="sm">
-            <Link href={customerDetail(application.customer.id)}>{application.customer.customerNumber}</Link>
+            <Link href={customerDetail(application.customer.id)}>
+              {application.customer.customerNumber}
+            </Link>
           </Button>
         </CardAction>
       </CardHeader>
@@ -167,10 +181,20 @@ const ApplicantCard = ({
         {s.customerChangedSince && canRefresh && (
           <Alert className={AMBER_ALERT}>
             <AlertTriangleIcon />
-            <AlertTitle>Customer details changed since this was captured</AlertTitle>
+            <AlertTitle>
+              Customer details changed since this was captured
+            </AlertTitle>
             <AlertDescription>
-              <Button size="sm" variant="outline" className="mt-1" onClick={doRefresh} disabled={refresh.isPending}>
-                <RefreshCwIcon className={refresh.isPending ? "animate-spin" : undefined} />
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-1"
+                onClick={doRefresh}
+                disabled={refresh.isPending}
+              >
+                <RefreshCwIcon
+                  className={refresh.isPending ? "animate-spin" : undefined}
+                />
                 Refresh from customer
               </Button>
             </AlertDescription>
@@ -198,7 +222,12 @@ const ApplicantCard = ({
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Date of birth">
             {formatCalendarDate(s.dateOfBirth)}
-            {age !== null && <span className="text-muted-foreground font-normal"> · {age} years</span>}
+            {age !== null && (
+              <span className="text-muted-foreground font-normal">
+                {" "}
+                · {age} years
+              </span>
+            )}
           </Field>
           <Field label="Gender">{GENDER_LABELS[s.gender]}</Field>
           <Field label="Nationality">{countryName(s.nationality)}</Field>
@@ -209,7 +238,10 @@ const ApplicantCard = ({
             {s.passportNumber ? (
               <>
                 <span className="font-mono">{s.passportNumber}</span>
-                <span className="text-muted-foreground font-normal"> · {countryName(s.passportCountry)}</span>
+                <span className="text-muted-foreground font-normal">
+                  {" "}
+                  · {countryName(s.passportCountry)}
+                </span>
               </>
             ) : (
               "—"
@@ -228,7 +260,9 @@ const ApplicantCard = ({
           </Field>
           {s.drivingConditionTypes.length > 0 && (
             <Field label="Driving conditions">
-              {s.drivingConditionTypes.map((t) => CONDITION_LABELS[t]).join(", ")}
+              {s.drivingConditionTypes
+                .map((t) => CONDITION_LABELS[t])
+                .join(", ")}
             </Field>
           )}
         </dl>
@@ -268,7 +302,10 @@ const DmtDateCard = ({
       },
       onError: (e) => {
         const code = getApiErrorCode(e);
-        if (code === "DMT_APPLICATION_DATE_IN_FUTURE" || code === "INVALID_DATE") {
+        if (
+          code === "DMT_APPLICATION_DATE_IN_FUTURE" ||
+          code === "INVALID_DATE"
+        ) {
           setError(getApiErrorMessage(e) ?? undefined);
         } else if (!isGloballyHandledError(e)) {
           toast.error(getApiErrorMessage(e));
@@ -282,7 +319,9 @@ const DmtDateCard = ({
     <Card>
       <CardHeader>
         <CardTitle>Date lodged with DMT</CardTitle>
-        <CardDescription>If known. It may be before the school registration.</CardDescription>
+        <CardDescription>
+          If known. It may be before the school registration.
+        </CardDescription>
         {canEdit && !editing && (
           <CardAction>
             <Button
@@ -315,22 +354,38 @@ const DmtDateCard = ({
               <FieldError id="dmt-date-error" message={error} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => save(value || null)} disabled={setDate.isPending}>
+              <Button
+                size="sm"
+                onClick={() => save(value || null)}
+                disabled={setDate.isPending}
+              >
                 Save
               </Button>
               {application.dmtApplicationDate && (
-                <Button size="sm" variant="ghost" onClick={() => save(null)} disabled={setDate.isPending}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => save(null)}
+                  disabled={setDate.isPending}
+                >
                   Clear date
                 </Button>
               )}
-              <Button size="sm" variant="outline" onClick={() => setEditing(false)} disabled={setDate.isPending}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEditing(false)}
+                disabled={setDate.isPending}
+              >
                 Cancel
               </Button>
             </div>
           </div>
         ) : (
           <p className="text-sm font-medium">
-            {application.dmtApplicationDate ? formatCalendarDate(application.dmtApplicationDate) : "Not recorded"}
+            {application.dmtApplicationDate
+              ? formatCalendarDate(application.dmtApplicationDate)
+              : "Not recorded"}
           </p>
         )}
       </CardContent>
@@ -338,20 +393,29 @@ const DmtDateCard = ({
   );
 };
 
-export const ApplicationDetailView = ({ applicationId }: { applicationId: string }) => {
+export const ApplicationDetailView = ({
+  applicationId,
+}: {
+  applicationId: string;
+}) => {
   const { hasPermission, canWrite } = usePermissions();
   const canView = hasPermission(TenantPermission.APPLICATIONS_VIEW);
   const { branchId } = useActiveBranch();
   const query = useApplication(canView ? applicationId : null);
-  const configuration = useApplicationConfiguration(canView ? applicationId : null);
+  const configuration = useApplicationConfiguration(
+    canView ? applicationId : null,
+  );
   // Everyone may see stages; also drives the "confirm with the DMT" notice.
   const stages = useApplicationStages(applicationId, canView);
   // Readiness for activation: only drafts, only for those who can activate.
   const eligibility = useEligibility(
     applicationId,
-    query.data?.application.status === "DRAFT" && hasPermission(TenantPermission.APPLICATIONS_MANAGE),
+    query.data?.application.status === "DRAFT" &&
+      hasPermission(TenantPermission.APPLICATIONS_MANAGE),
   );
-  const [lifecycle, setLifecycle] = useState<"activate" | "hold" | "resume" | null>(null);
+  const [lifecycle, setLifecycle] = useState<
+    "activate" | "hold" | "resume" | null
+  >(null);
   // Guidelines a refused activation named (highlighted on the Guidelines tab).
   const [requiredKeys, setRequiredKeys] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<"classes" | "licence" | null>(null);
@@ -367,11 +431,15 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
     if (tab === "overview") params.delete("tab");
     else params.set("tab", tab);
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
   };
 
   if (!canView) {
-    return <NoPermissionState message="Ask your school owner or admin for access to licence applications." />;
+    return (
+      <NoPermissionState message="Ask your school owner or admin for access to licence applications." />
+    );
   }
   if (query.error instanceof ApiError && query.error.status === 404) {
     return (
@@ -381,7 +449,8 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
           <SearchXIcon className="text-muted-foreground size-6" aria-hidden />
           <p className="font-medium">Application not found</p>
           <p className="text-muted-foreground text-sm">
-            It doesn&apos;t exist, or it belongs to a branch you can&apos;t access.
+            It doesn&apos;t exist, or it belongs to a branch you can&apos;t
+            access.
           </p>
           <Button asChild variant="outline" className="mt-2">
             <Link href={LICENCE_APPLICATIONS}>Back to applications</Link>
@@ -396,7 +465,11 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         <Crumbs current="Application" />
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center">
           <p className="font-medium">Couldn&apos;t load this application</p>
-          <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>
+          <Button
+            variant="outline"
+            onClick={() => query.refetch()}
+            disabled={query.isFetching}
+          >
             Retry
           </Button>
         </div>
@@ -421,7 +494,9 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
   const canAdmin = canWrite(TenantPermission.APPLICATIONS_ADMIN);
   const canEditDraft = draft && canManage;
   // Money is hidden entirely without finance access (e.g. instructors).
-  const canViewFinance = hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW);
+  const canViewFinance = hasPermission(
+    TenantPermission.APPLICATION_FINANCE_VIEW,
+  );
   const canRevisePrice = canWrite(TenantPermission.APPLICATION_PRICE_REVISE);
   const canChangeClasses = open && canManage;
   // Only with finance access and when the backend sent the figures.
@@ -443,11 +518,15 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
   // A read: any status, and still allowed while the school is suspended.
   const canPrint = hasPermission(TenantPermission.STUDENT_ID_PRINT);
   const readiness = activationReadiness({
-    settlement: showPayments && financialSummary ? financialSummary.settlement : null,
+    settlement:
+      showPayments && financialSummary ? financialSummary.settlement : null,
     hasPhoto: Boolean(a.applicantSnapshot.photo),
     acknowledgementsMissing: eligibility.data?.acknowledgementsMissing ?? null,
   });
-  const { canCancel, canAbandon } = closePermissions(a.status, { canManage, canAdmin });
+  const { canCancel, canAbandon } = closePermissions(a.status, {
+    canManage,
+    canAdmin,
+  });
   const config = configuration.data;
   const classCodes = a.vehicleClasses
     .filter((c) => c.status !== "WITHDRAWN")
@@ -460,7 +539,9 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-mono text-xl font-semibold tracking-tight">{a.applicationNumber}</h2>
+            <h2 className="font-mono text-xl font-semibold tracking-tight">
+              {a.applicationNumber}
+            </h2>
             <ApplicationStatusBadge status={a.status} />
           </div>
           <p className="text-muted-foreground text-sm">
@@ -470,10 +551,18 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
             Created {formatDateTime(a.createdAt)} by {a.createdBy.fullName}
           </p>
         </div>
-        {(canCancel || canAbandon || canActivate || canHold || canResume || canPrint) && (
+        {(canCancel ||
+          canAbandon ||
+          canActivate ||
+          canHold ||
+          canResume ||
+          canPrint) && (
           <div className="flex flex-wrap gap-2">
             {canActivate && (
-              <Button onClick={() => setLifecycle("activate")} disabled={readiness.blocked}>
+              <Button
+                onClick={() => setLifecycle("activate")}
+                disabled={readiness.blocked}
+              >
                 <RocketIcon />
                 Activate
               </Button>
@@ -491,7 +580,11 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
               </Button>
             )}
             {canCancel && (
-              <Button variant="outline" className="text-destructive" onClick={() => setCloseMode("cancel")}>
+              <Button
+                variant="outline"
+                className="text-destructive"
+                onClick={() => setCloseMode("cancel")}
+              >
                 <XCircleIcon />
                 Cancel application
               </Button>
@@ -527,7 +620,8 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         <Alert>
           <BuildingIcon />
           <AlertTitle>
-            This application belongs to <span className="font-semibold">{a.branch.name}</span> branch
+            This application belongs to{" "}
+            <span className="font-semibold">{a.branch.name}</span> branch
           </AlertTitle>
         </Alert>
       )}
@@ -536,7 +630,12 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
         <Alert>
           <InfoIcon />
           <AlertTitle>
-            {a.status === "CANCELLED" ? "Cancelled" : a.status === "ABANDONED" ? "Abandoned" : "Closed"} — read-only
+            {a.status === "CANCELLED"
+              ? "Cancelled"
+              : a.status === "ABANDONED"
+                ? "Abandoned"
+                : "Closed"}{" "}
+            — read-only
           </AlertTitle>
           <AlertDescription>
             {a.finalizedAt && `${formatDateTime(a.finalizedAt)}`}
@@ -547,17 +646,24 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
       )}
 
       {warnings.map((w) => (
-        <Alert key={`${w.code}-${w.vehicleClassCodes.join()}`} className={AMBER_ALERT}>
+        <Alert
+          key={`${w.code}-${w.vehicleClassCodes.join()}`}
+          className={AMBER_ALERT}
+        >
           <AlertTriangleIcon />
           <AlertTitle>{w.message}</AlertTitle>
           {w.vehicleClassCodes.length > 0 && (
-            <AlertDescription>Classes: {w.vehicleClassCodes.join(", ")}</AlertDescription>
+            <AlertDescription>
+              Classes: {w.vehicleClassCodes.join(", ")}
+            </AlertDescription>
           )}
         </Alert>
       ))}
 
       <Tabs value={tab} onValueChange={(v) => showTab(v as DetailTab)}>
-        <TabsList className="h-auto flex-wrap">
+        {/* One row on every screen: compact triggers on mobile, and the list
+            scrolls sideways if the tabs still don't fit. */}
+        <TabsList className="w-full max-w-full justify-start overflow-x-auto scrollbar-none sm:w-fit *:data-[slot=tabs-trigger]:px-1.5 *:data-[slot=tabs-trigger]:text-xs sm:*:data-[slot=tabs-trigger]:px-2 sm:*:data-[slot=tabs-trigger]:text-sm">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="stages">
             Stages
@@ -568,7 +674,9 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
             )}
           </TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
-          {showGuidelines && <TabsTrigger value="guidelines">Guidelines</TabsTrigger>}
+          {showGuidelines && (
+            <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
+          )}
           {showPayments && <TabsTrigger value="payments">Payments</TabsTrigger>}
         </TabsList>
 
@@ -578,9 +686,13 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
               application={a}
               items={readiness.items}
               blocked={readiness.blocked}
-              acknowledgementsMissing={eligibility.data?.acknowledgementsMissing ?? null}
+              acknowledgementsMissing={
+                eligibility.data?.acknowledgementsMissing ?? null
+              }
               onShowGuidelines={() => showTab("guidelines")}
-              onShowPayments={showPayments ? () => showTab("payments") : undefined}
+              onShowPayments={
+                showPayments ? () => showTab("payments") : undefined
+              }
               onActivate={() => setLifecycle("activate")}
             />
           )}
@@ -588,17 +700,23 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
             <Alert className={AMBER_ALERT}>
               <AlertTriangleIcon />
               <AlertTitle>
-                {toConfirm} stage{toConfirm === 1 ? "" : "s"} to confirm with the DMT
+                {toConfirm} stage{toConfirm === 1 ? "" : "s"} to confirm with
+                the DMT
               </AlertTitle>
               <AlertDescription>
-                <Button variant="link" size="sm" className="h-auto p-0" onClick={() => showTab("stages")}>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0"
+                  onClick={() => showTab("stages")}
+                >
                   Open stages
                   <ArrowRightIcon />
                 </Button>
               </AlertDescription>
             </Alert>
           )}
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="grid gap-6">
             <div className="grid gap-6">
               <ApplicantCard application={a} canRefresh={canEditDraft} />
 
@@ -608,7 +726,12 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                   summary={financialSummary}
                   canAgreePrice={open && canRevisePrice}
                   footer={
-                    <Button variant="link" size="sm" className="h-auto p-0" onClick={() => showTab("payments")}>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0"
+                      onClick={() => showTab("payments")}
+                    >
                       Payments and history
                       <ArrowRightIcon />
                     </Button>
@@ -621,7 +744,11 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                   <CardTitle>Requested classes</CardTitle>
                   {canChangeClasses && config && (
                     <CardAction>
-                      <Button variant="ghost" size="sm" onClick={() => setDialog("classes")}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDialog("classes")}
+                      >
                         <PencilIcon />
                         Change classes
                       </Button>
@@ -634,22 +761,43 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                       <li key={c.id}>
                         <Badge
                           variant="outline"
-                          className={c.status === "WITHDRAWN" ? "text-muted-foreground" : undefined}
+                          className={
+                            c.status === "WITHDRAWN"
+                              ? "text-muted-foreground"
+                              : undefined
+                          }
                           title={c.vehicleClass.name}
                         >
-                          <span className={c.status === "WITHDRAWN" ? "font-mono line-through" : "font-mono"}>
+                          <span
+                            className={
+                              c.status === "WITHDRAWN"
+                                ? "font-mono line-through"
+                                : "font-mono"
+                            }
+                          >
                             {c.vehicleClass.code}
                           </span>
-                          <span className={c.status === "WITHDRAWN" ? "font-normal line-through" : "font-normal"}>
+                          <span
+                            className={
+                              c.status === "WITHDRAWN"
+                                ? "font-normal line-through"
+                                : "font-normal"
+                            }
+                          >
                             {c.vehicleClass.name}
                           </span>
                           {c.status === "WITHDRAWN" ? (
                             <span className="font-normal">
-                              · withdrawn{c.withdrawnAt ? ` ${formatDate(c.withdrawnAt)}` : ""}
+                              · withdrawn
+                              {c.withdrawnAt
+                                ? ` ${formatDate(c.withdrawnAt)}`
+                                : ""}
                             </span>
                           ) : (
                             c.status !== "ACTIVE" && (
-                              <span className="text-muted-foreground font-normal">· {c.status.toLowerCase()}</span>
+                              <span className="text-muted-foreground font-normal">
+                                · {c.status.toLowerCase()}
+                              </span>
                             )
                           )}
                         </Badge>
@@ -665,7 +813,11 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                     <CardTitle>Existing licence</CardTitle>
                     {canEditDraft && (
                       <CardAction>
-                        <Button variant="ghost" size="sm" onClick={() => setDialog("licence")}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDialog("licence")}
+                        >
                           <PencilIcon />
                           {a.existingLicence ? "Edit" : "Add"}
                         </Button>
@@ -675,14 +827,20 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                   <CardContent>
                     {a.existingLicence ? (
                       <dl className="grid gap-4 sm:grid-cols-3">
-                        <Field label="Licence number">{orDash(a.existingLicence.licenceNumber)}</Field>
+                        <Field label="Licence number">
+                          {orDash(a.existingLicence.licenceNumber)}
+                        </Field>
                         <Field label="Current card issued">
                           {a.existingLicence.currentCardIssuedAt
-                            ? formatCalendarDate(a.existingLicence.currentCardIssuedAt)
+                            ? formatCalendarDate(
+                                a.existingLicence.currentCardIssuedAt,
+                              )
                             : "—"}
                         </Field>
                         <Field label="Expires">
-                          {a.existingLicence.expiresAt ? formatCalendarDate(a.existingLicence.expiresAt) : "—"}
+                          {a.existingLicence.expiresAt
+                            ? formatCalendarDate(a.existingLicence.expiresAt)
+                            : "—"}
                         </Field>
                         <div className="sm:col-span-3">
                           <Field label="Classes held">
@@ -692,7 +850,9 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                                   .map(
                                     (c) =>
                                       `${c.vehicleClass.code}${
-                                        c.firstObtainedAt ? ` (since ${formatCalendarDate(c.firstObtainedAt)})` : ""
+                                        c.firstObtainedAt
+                                          ? ` (since ${formatCalendarDate(c.firstObtainedAt)})`
+                                          : ""
                                       }`,
                                   )
                                   .join(", ")}
@@ -700,7 +860,9 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                         </div>
                       </dl>
                     ) : (
-                      <p className="text-muted-foreground text-sm">Not recorded.</p>
+                      <p className="text-muted-foreground text-sm">
+                        Not recorded.
+                      </p>
                     )}
                   </CardContent>
                 </Card>
@@ -709,7 +871,7 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
               <DmtDateCard application={a} canEdit={open && canManage} />
             </div>
 
-            <div className="grid gap-6">
+            {/* <div className="grid gap-6">
               {configuration.isPending ? (
                 <Skeleton className="h-64 w-full" />
               ) : configuration.isError ? (
@@ -733,7 +895,7 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
                   />
                 </>
               )}
-            </div>
+            </div> */}
           </div>
         </TabsContent>
 
@@ -741,14 +903,20 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
           <StagesTab
             applicationId={a.id}
             canConfirm={open && canManage}
-            canViewMedical={hasPermission(TenantPermission.MEDICAL_ASSESSMENTS_VIEW)}
-            canManageMedical={open && canWrite(TenantPermission.MEDICAL_ASSESSMENTS_MANAGE)}
+            canViewMedical={hasPermission(
+              TenantPermission.MEDICAL_ASSESSMENTS_VIEW,
+            )}
+            canManageMedical={
+              open && canWrite(TenantPermission.MEDICAL_ASSESSMENTS_MANAGE)
+            }
             canViewScans={hasPermission(TenantPermission.APPLICATIONS_MANAGE)}
             theory={{
               branch: a.branch,
               canView: hasPermission(TenantPermission.THEORY_TRAINING_VIEW),
-              canManage: open && canWrite(TenantPermission.THEORY_TRAINING_MANAGE),
-              canCorrect: open && canWrite(TenantPermission.THEORY_TRAINING_CORRECT),
+              canManage:
+                open && canWrite(TenantPermission.THEORY_TRAINING_MANAGE),
+              canCorrect:
+                open && canWrite(TenantPermission.THEORY_TRAINING_CORRECT),
               canOpenSessions:
                 hasPermission(TenantPermission.THEORY_TRAINING_VIEW) ||
                 hasPermission(TenantPermission.THEORY_TRAINING_TRAIN),
@@ -761,7 +929,9 @@ export const ApplicationDetailView = ({ applicationId }: { applicationId: string
               canAddFee:
                 canWrite(TenantPermission.APPLICATION_PRICE_REVISE) &&
                 hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW),
-              canReopenTheory: canWrite(TenantPermission.THEORY_TRAINING_CORRECT),
+              canReopenTheory: canWrite(
+                TenantPermission.THEORY_TRAINING_CORRECT,
+              ),
             }}
             learnerPermit={{
               canView: hasPermission(TenantPermission.LEARNER_PERMIT_VIEW),
