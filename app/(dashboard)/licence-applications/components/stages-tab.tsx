@@ -2,7 +2,20 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronDownIcon, HistoryIcon, ShieldQuestionIcon } from "lucide-react";
+import {
+  AwardIcon,
+  BookOpenIcon,
+  CarIcon,
+  ChevronDownIcon,
+  CircleDashedIcon,
+  FlagIcon,
+  HistoryIcon,
+  IdCardIcon,
+  PencilLineIcon,
+  ShieldQuestionIcon,
+  StethoscopeIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Accordion,
@@ -54,6 +67,7 @@ import type {
   StageApplicability,
   StageDetermination,
   StageProgress,
+  StageType,
 } from "@/types/licence-application";
 import { MedicalHeaderLine, MedicalStage } from "./medical-stage";
 import { TheoryHeaderLine, TheoryStage, type TheoryAccess } from "./theory-stage";
@@ -117,6 +131,26 @@ type StageAccess = {
   learnerPermit: PermitAccess;
 };
 
+const STAGE_ICONS: Record<StageType, LucideIcon> = {
+  MEDICAL_ASSESSMENT: StethoscopeIcon,
+  THEORY_TRAINING: BookOpenIcon,
+  WRITTEN_TEST: PencilLineIcon,
+  LEARNER_PERMIT: IdCardIcon,
+  PRACTICAL_TRAINING: CarIcon,
+  PRACTICAL_TEST: FlagIcon,
+  LICENCE_ISSUANCE: AwardIcon,
+};
+
+/** The stage's icon in a circle: muted while closed, solid primary while open. */
+const StageIcon = ({ stageType }: { stageType: string }) => {
+  const Icon = STAGE_ICONS[stageType as StageType] ?? CircleDashedIcon;
+  return (
+    <span className="bg-muted text-muted-foreground group-data-[state=open]/stage:border-primary group-data-[state=open]/stage:bg-primary group-data-[state=open]/stage:text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors">
+      <Icon className="size-4" aria-hidden />
+    </span>
+  );
+};
+
 /** Stage types with their own module: the collapsed line and the expanded body. */
 const STAGE_DETAILS: Record<
   string,
@@ -175,22 +209,31 @@ const StageRow = ({
   const muted = stage.applicability === "EXEMPT" || Boolean(details?.notRequired(stage));
 
   return (
-    <AccordionItem value={stage.id} className={cn(withdrawn && "opacity-60")}>
+    <AccordionItem
+      value={stage.id}
+      className={cn(
+        "group/stage bg-card data-[state=open]:border-primary/40 overflow-hidden rounded-lg border transition-[border-color,box-shadow] last:border-b data-[state=open]:shadow-[inset_4px_0_0_var(--primary)]",
+        withdrawn && "opacity-60"
+      )}
+    >
       {/* The trigger's header (h3) fills the row so every chevron sits at the right edge;
           the confirm button wraps below it (it can't sit inside the trigger button). */}
-      <div className="flex flex-wrap items-start gap-x-2 [&>h3]:min-w-0 [&>h3]:basis-full">
+      <div className="group-data-[state=open]/stage:bg-primary/5 flex flex-wrap items-start gap-x-2 px-4 transition-colors group-data-[state=open]/stage:border-b [&>h3]:min-w-0 [&>h3]:basis-full">
         <AccordionTrigger className="py-3 hover:no-underline">
-          <span className="grid gap-1">
-            <span className={cn("flex flex-wrap items-center gap-2 font-medium", muted && "text-muted-foreground")}>
-              {stage.label}
-              <ApplicabilityBadge value={stage.applicability} />
-              <ProgressBadge value={stage.progressStatus} />
+          <span className="flex items-start gap-3">
+            <StageIcon stageType={stage.stageType} />
+            <span className="grid gap-1">
+              <span className={cn("flex flex-wrap items-center gap-2 font-medium", muted && "text-muted-foreground")}>
+                {stage.label}
+                <ApplicabilityBadge value={stage.applicability} />
+                <ProgressBadge value={stage.progressStatus} />
+              </span>
+              <span className="text-muted-foreground text-xs font-normal">
+                {stage.kind === "OFFICIAL" ? "DMT step" : "School training"}
+                {followsWrittenTest && " · Follows the written test"}
+              </span>
+              {details?.header(stage)}
             </span>
-            <span className="text-muted-foreground text-xs font-normal">
-              {stage.kind === "OFFICIAL" ? "DMT step" : "School training"}
-              {followsWrittenTest && " · Follows the written test"}
-            </span>
-            {details?.header(stage)}
           </span>
         </AccordionTrigger>
         {confirmable && stage.needsDetermination && (
@@ -200,7 +243,7 @@ const StageRow = ({
           </Button>
         )}
       </div>
-      <AccordionContent className="grid gap-4">
+      <AccordionContent className="grid gap-4 px-4 pt-4">
         {details ? (
           details.body(stage, access)
         ) : (
@@ -394,6 +437,7 @@ const StageList = ({
   // Several can be open at once.
   <Accordion
     type="multiple"
+    className="grid gap-3"
     defaultValue={openStageType ? stages.filter((s) => s.stageType === openStageType).map((s) => s.id) : []}
   >
     {stages.map((s) => (
