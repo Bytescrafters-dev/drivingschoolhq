@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   AwardIcon,
   BookOpenIcon,
+  CarFrontIcon,
   CarIcon,
   ChevronDownIcon,
   CircleDashedIcon,
@@ -28,7 +29,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -59,7 +59,7 @@ import {
   isGloballyHandledError,
 } from "@/lib/api/error-messages";
 import { formatDateTime } from "@/lib/dates";
-import { canConfirmStage, groupStages } from "@/lib/licence-applications";
+import { canConfirmStage, groupStages, type StageGroups } from "@/lib/licence-applications";
 import { cn } from "@/lib/utils";
 import { STAGE_APPLICABILITY_LABELS, STAGE_PROGRESS_LABELS } from "@/shared/constants/licence-applications";
 import type {
@@ -141,15 +141,29 @@ const STAGE_ICONS: Record<StageType, LucideIcon> = {
   LICENCE_ISSUANCE: AwardIcon,
 };
 
-/** The stage's icon in a circle: muted while closed, solid primary while open. */
-const StageIcon = ({ stageType }: { stageType: string }) => {
-  const Icon = STAGE_ICONS[stageType as StageType] ?? CircleDashedIcon;
-  return (
-    <span className="bg-muted text-muted-foreground group-data-[state=open]/stage:border-primary group-data-[state=open]/stage:bg-primary group-data-[state=open]/stage:text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors">
-      <Icon className="size-4" aria-hidden />
-    </span>
-  );
+// Full class strings per accordion group, so Tailwind can see them.
+const ICON_CIRCLE_STYLES = {
+  stage:
+    "group-data-[state=open]/stage:border-primary group-data-[state=open]/stage:bg-primary group-data-[state=open]/stage:text-primary-foreground",
+  vclass:
+    "group-data-[state=open]/vclass:border-primary group-data-[state=open]/vclass:bg-primary group-data-[state=open]/vclass:text-primary-foreground",
 };
+
+/** An icon in a circle: muted while its accordion item is closed, solid primary while open. */
+const IconCircle = ({ icon: Icon, group }: { icon: LucideIcon; group: keyof typeof ICON_CIRCLE_STYLES }) => (
+  <span
+    className={cn(
+      "bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors",
+      ICON_CIRCLE_STYLES[group]
+    )}
+  >
+    <Icon className="size-4" aria-hidden />
+  </span>
+);
+
+const StageIcon = ({ stageType }: { stageType: string }) => (
+  <IconCircle icon={STAGE_ICONS[stageType as StageType] ?? CircleDashedIcon} group="stage" />
+);
 
 /** Stage types with their own module: the collapsed line and the expanded body. */
 const STAGE_DETAILS: Record<
@@ -201,7 +215,6 @@ const StageRow = ({
   onConfirm: (stage: ApplicationStage) => void;
   access: StageAccess;
 }) => {
-  const withdrawn = stage.vehicleClass?.status === "WITHDRAWN";
   const confirmable = canConfirm && canConfirmStage(stage);
   const followsWrittenTest =
     stage.stageType === "THEORY_TRAINING" && stage.configuredApplicability === "CONDITIONAL";
@@ -211,10 +224,7 @@ const StageRow = ({
   return (
     <AccordionItem
       value={stage.id}
-      className={cn(
-        "group/stage bg-card data-[state=open]:border-primary/40 overflow-hidden rounded-lg border transition-[border-color,box-shadow] last:border-b data-[state=open]:shadow-[inset_4px_0_0_var(--primary)]",
-        withdrawn && "opacity-60"
-      )}
+      className="group/stage bg-card data-[state=open]:border-primary/40 overflow-hidden rounded-lg border transition-[border-color,box-shadow] last:border-b data-[state=open]:shadow-[inset_4px_0_0_var(--primary)]"
     >
       {/* The trigger's header (h3) fills the row so every chevron sits at the right edge;
           the confirm button wraps below it (it can't sit inside the trigger button). */}
@@ -446,6 +456,106 @@ const StageList = ({
   </Accordion>
 );
 
+type ClassGroup = StageGroups["classes"][number];
+
+/** One vehicle class: a box whose body holds its practical training and test stages. */
+const ClassRow = ({
+  group,
+  canConfirm,
+  onConfirm,
+  access,
+  openStageType,
+}: {
+  group: ClassGroup;
+  canConfirm: boolean;
+  onConfirm: (stage: ApplicationStage) => void;
+  access: StageAccess;
+  openStageType: string | null;
+}) => {
+  const { vehicleClass, stages } = group;
+  const withdrawn = vehicleClass.status === "WITHDRAWN";
+  return (
+    <AccordionItem
+      value={vehicleClass.applicationVehicleClassId}
+      className={cn(
+        "group/vclass bg-card data-[state=open]:border-primary/40 overflow-hidden rounded-lg border transition-[border-color,box-shadow] last:border-b data-[state=open]:shadow-[inset_4px_0_0_var(--primary)]",
+        withdrawn && "opacity-60"
+      )}
+    >
+      <div className="group-data-[state=open]/vclass:bg-primary/5 px-4 transition-colors group-data-[state=open]/vclass:border-b">
+        <AccordionTrigger className="py-3 hover:no-underline">
+          <span className="flex items-start gap-3">
+            <IconCircle icon={CarFrontIcon} group="vclass" />
+            <span className="grid gap-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className={cn("font-mono font-medium", withdrawn && "line-through")}>{vehicleClass.code}</span>
+                <span className={cn("font-normal", withdrawn && "line-through")}>{vehicleClass.name}</span>
+                {withdrawn && <Badge variant="secondary">Withdrawn</Badge>}
+              </span>
+              {/* Where each of the class's steps stands, visible while collapsed. */}
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal">
+                {stages.map((s) => (
+                  <span key={s.id} className="text-muted-foreground flex items-center gap-1.5">
+                    {s.label}
+                    <ProgressBadge value={s.progressStatus} />
+                  </span>
+                ))}
+              </span>
+            </span>
+          </span>
+        </AccordionTrigger>
+      </div>
+      <AccordionContent className="px-4 pt-4">
+        <StageList
+          stages={stages}
+          canConfirm={canConfirm}
+          onConfirm={onConfirm}
+          access={access}
+          openStageType={openStageType}
+        />
+      </AccordionContent>
+    </AccordionItem>
+  );
+};
+
+const ClassList = ({
+  classes,
+  canConfirm,
+  onConfirm,
+  access,
+  openStageType,
+}: {
+  classes: ClassGroup[];
+  canConfirm: boolean;
+  onConfirm: (stage: ApplicationStage) => void;
+  access: StageAccess;
+  openStageType: string | null;
+}) => (
+  <Accordion
+    type="multiple"
+    className="grid gap-3"
+    // A `?stage=` link to a class step opens its class too.
+    defaultValue={
+      openStageType
+        ? classes
+            .filter((g) => g.stages.some((s) => s.stageType === openStageType))
+            .map((g) => g.vehicleClass.applicationVehicleClassId)
+        : []
+    }
+  >
+    {classes.map((g) => (
+      <ClassRow
+        key={g.vehicleClass.applicationVehicleClassId}
+        group={g}
+        canConfirm={canConfirm}
+        onConfirm={onConfirm}
+        access={access}
+        openStageType={openStageType}
+      />
+    ))}
+  </Accordion>
+);
+
 /** The application's steps; conditional ones are confirmed with the DMT. */
 export const StagesTab = ({
   applicationId,
@@ -504,6 +614,10 @@ export const StagesTab = ({
   }
 
   const groups = groupStages(stages.data);
+  // Licence issuance is the last step: it gets its own card after the classes.
+  const isFinal = (s: ApplicationStage) => s.stageType === "LICENCE_ISSUANCE";
+  const applicationStages = groups.shared.filter((s) => !isFinal(s));
+  const finalStages = groups.shared.filter(isFinal);
   return (
     <div className="grid gap-6">
       <p className="text-muted-foreground text-sm">
@@ -511,35 +625,48 @@ export const StagesTab = ({
         recorded (the medical, written test training, the written test and the learner permit so far; other steps come in later modules). A stage to confirm with the
         DMT never means &ldquo;not needed&rdquo; until it&apos;s confirmed.
       </p>
-      {groups.shared.length > 0 && (
+      {applicationStages.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Application</CardTitle>
           </CardHeader>
           <CardContent>
-            <StageList stages={groups.shared} canConfirm={canConfirm} onConfirm={setConfirming} access={access} openStageType={openStageType} />
+            <StageList stages={applicationStages} canConfirm={canConfirm} onConfirm={setConfirming} access={access} openStageType={openStageType} />
           </CardContent>
         </Card>
       )}
-      {groups.classes.map((g) => (
-        <Card key={g.vehicleClass.applicationVehicleClassId} className={g.vehicleClass.status === "WITHDRAWN" ? "opacity-70" : undefined}>
+      {groups.classes.length > 0 && (
+        <Card>
           <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2">
-              <span className={cn("font-mono", g.vehicleClass.status === "WITHDRAWN" && "line-through")}>
-                {g.vehicleClass.code}
-              </span>
-              <span className={cn("font-normal", g.vehicleClass.status === "WITHDRAWN" && "line-through")}>
-                {g.vehicleClass.name}
-              </span>
-              {g.vehicleClass.status === "WITHDRAWN" && <Badge variant="secondary">Withdrawn</Badge>}
-            </CardTitle>
-            <CardDescription>Training and the practical test for this class.</CardDescription>
+            <CardTitle>Trial</CardTitle>
           </CardHeader>
           <CardContent>
-            <StageList stages={g.stages} canConfirm={canConfirm} onConfirm={setConfirming} access={access} openStageType={openStageType} />
+            <ClassList
+              classes={groups.classes}
+              canConfirm={canConfirm}
+              onConfirm={setConfirming}
+              access={access}
+              openStageType={openStageType}
+            />
           </CardContent>
         </Card>
-      ))}
+      )}
+      {finalStages.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Finalize</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StageList
+              stages={finalStages}
+              canConfirm={canConfirm}
+              onConfirm={setConfirming}
+              access={access}
+              openStageType={openStageType}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog open={Boolean(confirming)} onOpenChange={(o) => !o && setConfirming(null)}>
         <DialogContent className="sm:max-w-md">
