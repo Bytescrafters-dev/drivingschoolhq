@@ -61,9 +61,10 @@ export const MyPracticalSessionsView = () => {
         description="Sessions offered to you. Accept them, then start, run the driving and assess. Only you can."
       />
       <Tabs value={scope} onValueChange={(v) => update({ scope: v === "today" ? null : v })}>
-        <TabsList className="h-auto flex-wrap">
+        {/* One line on every width: compact on phones, normal from sm up; scrolls as a last resort. */}
+        <TabsList className="w-full max-w-full justify-start overflow-x-auto sm:w-fit">
           {PRACTICAL_SCOPES.map((s) => (
-            <TabsTrigger key={s} value={s}>
+            <TabsTrigger key={s} value={s} className="px-1.5 text-xs sm:px-2 sm:text-sm">
               {PRACTICAL_SCOPE_LABELS[s]}
             </TabsTrigger>
           ))}
