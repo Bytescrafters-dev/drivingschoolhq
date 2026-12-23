@@ -161,8 +161,8 @@ const buildNav = ({
           icon: IconCar,
           collapsible: true,
           items: [
-            { title: "Fleet", url: VEHICLES },
-            { title: "Loans", url: VEHICLE_LOANS },
+            { title: "Branch Vehicles", url: VEHICLES },
+            { title: "Loan Vehicles", url: VEHICLE_LOANS },
             { title: "Rentals out", url: VEHICLE_RENTALS_OUT },
             { title: "Rentals in", url: VEHICLE_RENTALS_IN },
           ],
