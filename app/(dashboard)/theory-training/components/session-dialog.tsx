@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, errorProps } from "@/components/common/field-error";
+import { TrainingWarningsDialog, useTrainingWarnings } from "@/components/common/training-warnings-dialog";
 import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import { useEligibleTrainers } from "@/hooks/theory-training/useTheoryTraining";
 import {
@@ -48,7 +49,8 @@ import {
   type SessionForm,
 } from "@/lib/theory-training";
 import { THEORY_LANGUAGES, THEORY_LANGUAGE_LABELS } from "@/shared/constants/theory-training";
-import type { SessionPatch, TheoryLanguage, TheorySessionDetail } from "@/types/theory-training";
+import type { WarningAcknowledgement } from "@/lib/training-warnings";
+import type { SessionInput, SessionPatch, TheoryLanguage, TheorySessionDetail } from "@/types/theory-training";
 import { AcknowledgeDialog } from "./confirm-dialog";
 
 const NONE = "__none__";
@@ -144,14 +146,21 @@ const SessionFormBody = ({
     setAlert(getApiErrorMessage(e));
   };
 
-  const sendPatch = (patch: SessionPatch) =>
+  // An overlap with practical training: resend the same request, acknowledged.
+  const warnings = useTrainingWarnings();
+  const resend = useRef<((answer: WarningAcknowledgement) => void) | null>(null);
+
+  const sendPatch = (patch: SessionPatch) => {
+    resend.current = (answer) => sendPatch({ ...patch, acknowledgement: answer });
     update.mutate(patch, {
       onSuccess: () => {
         setBelowEnrolment(null);
+        warnings.clear();
         toast.success("Session updated");
         onDone();
       },
       onError: (e) => {
+        if (warnings.capture(e)) return;
         if (getApiErrorCode(e) === "SESSION_CAPACITY_BELOW_ENROLMENT" && !patch.acknowledgeCapacityBelowEnrolment) {
           setBelowEnrolment(patch);
           return;
@@ -160,17 +169,27 @@ const SessionFormBody = ({
         onError(e);
       },
     });
+  };
+
+  const sendCreate = (input: SessionInput) => {
+    resend.current = (answer) => sendCreate({ ...input, acknowledgement: answer });
+    create.mutate(input, {
+      onSuccess: (detail) => {
+        warnings.clear();
+        toast.success(`Session created: ${formatSessionTime(detail.scheduledStartAt, detail.scheduledEndAt)}`);
+        onDone(detail);
+      },
+      onError: (e) => {
+        if (warnings.capture(e)) return;
+        onError(e);
+      },
+    });
+  };
 
   const submit = form.handleSubmit((values) => {
     setAlert(null);
     if (isNew) {
-      create.mutate(sessionInput(values), {
-        onSuccess: (detail) => {
-          toast.success(`Session created: ${formatSessionTime(detail.scheduledStartAt, detail.scheduledEndAt)}`);
-          onDone(detail);
-        },
-        onError,
-      });
+      sendCreate(sessionInput(values));
       return;
     }
     const patch = sessionPatch(defaults, values);
@@ -314,6 +333,12 @@ const SessionFormBody = ({
         booked={session?.counts.enrolled ?? 0}
         onConfirm={() => belowEnrolment && sendPatch({ ...belowEnrolment, acknowledgeCapacityBelowEnrolment: true })}
         onCancel={() => setBelowEnrolment(null)}
+      />
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={pending}
+        confirmLabel={isNew ? "Create anyway" : "Save anyway"}
+        onConfirm={(answer) => resend.current?.(answer)}
       />
     </form>
   );

@@ -33,6 +33,8 @@ import {
   LICENCE_APPLICATIONS_SCAN,
   THEORY_MY_SESSIONS,
   THEORY_TRAINING,
+  PRACTICAL_MY_SESSIONS,
+  PRACTICAL_TRAINING,
   WRITTEN_TESTS,
   DASHBOARD,
   INSTRUCTORS,
@@ -55,6 +57,8 @@ const buildNav = ({
   canViewVehicles,
   canViewTheory,
   canTrainTheory,
+  canViewPractical,
+  canTrainPractical,
   canViewWrittenTests,
 }: {
   canViewCustomers: boolean;
@@ -71,6 +75,10 @@ const buildNav = ({
   canViewTheory: boolean;
   /** THEORY_TRAINING_TRAIN (instructors too). */
   canTrainTheory: boolean;
+  /** PRACTICAL_TRAINING_VIEW. */
+  canViewPractical: boolean;
+  /** PRACTICAL_TRAINING_TRAIN (instructors too). */
+  canTrainPractical: boolean;
   /** WRITTEN_TEST_VIEW. */
   canViewWrittenTests: boolean;
 }) => [
@@ -109,12 +117,17 @@ const buildNav = ({
         },
       ]
     : []),
-  // Practical training joins this group in a later chunk.
-  ...(canViewTheory || canTrainTheory
+  ...(canViewTheory || canTrainTheory || canViewPractical || canTrainPractical
     ? [
         {
           title: "Trainings",
-          url: canViewTheory ? THEORY_TRAINING : THEORY_MY_SESSIONS,
+          url: canViewTheory
+            ? THEORY_TRAINING
+            : canViewPractical
+              ? PRACTICAL_TRAINING
+              : canTrainTheory
+                ? THEORY_MY_SESSIONS
+                : PRACTICAL_MY_SESSIONS,
           icon: IconSchool,
           collapsible: true,
           items: [
@@ -123,6 +136,12 @@ const buildNav = ({
               : []),
             ...(canTrainTheory
               ? [{ title: "My Written Test Sessions", url: THEORY_MY_SESSIONS }]
+              : []),
+            ...(canViewPractical
+              ? [{ title: "Practical Training", url: PRACTICAL_TRAINING }]
+              : []),
+            ...(canTrainPractical
+              ? [{ title: "My Practical Sessions", url: PRACTICAL_MY_SESSIONS }]
               : []),
           ],
         },
@@ -184,6 +203,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     canViewVehicles: hasPermission(TenantPermission.VEHICLES_VIEW),
     canViewTheory: hasPermission(TenantPermission.THEORY_TRAINING_VIEW),
     canTrainTheory: hasPermission(TenantPermission.THEORY_TRAINING_TRAIN),
+    canViewPractical: hasPermission(TenantPermission.PRACTICAL_TRAINING_VIEW),
+    canTrainPractical: hasPermission(TenantPermission.PRACTICAL_TRAINING_TRAIN),
     canViewWrittenTests: hasPermission(TenantPermission.WRITTEN_TEST_VIEW),
   });
 

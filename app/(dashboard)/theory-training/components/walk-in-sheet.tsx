@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { Loader2Icon, SearchIcon, UserPlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { TrainingWarningsDialog, useTrainingWarnings } from "@/components/common/training-warnings-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +23,7 @@ import { ApplicationStatusBadge } from "@/components/licence-applications/applic
 import { useEligibleApplications } from "@/hooks/theory-training/useTheoryTraining";
 import { useWalkIn } from "@/hooks/theory-training/useTheoryMutations";
 import { getApiErrorCode, getApiErrorMessage, isGloballyHandledError } from "@/lib/api/error-messages";
-import { capacityWarning } from "@/lib/theory-training";
+import { capacityWarning, theoryAckFields, type TheoryAck } from "@/lib/theory-training";
 import type { EligibleApplication } from "@/types/theory-training";
 import { AcknowledgeDialog } from "./confirm-dialog";
 
@@ -43,13 +44,17 @@ const WalkInForm = ({
   const [markAttended, setMarkAttended] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [ack, setAck] = useState<string | null>(null);
+  // Agreed so far (capacity, training warnings): a resend keeps both.
+  const sent = useRef<TheoryAck>({});
+  const warnings = useTrainingWarnings();
 
   const done = () => {
     onBusyChange(false);
     onDone();
   };
 
-  const send = (acknowledge: boolean) => {
+  const send = (opts: TheoryAck) => {
+    sent.current = opts;
     if (!selected) {
       setError("Choose an application");
       return;
@@ -62,18 +67,23 @@ const WalkInForm = ({
         requestId: crypto.randomUUID(),
         applicationId: selected.id,
         markAttended,
-        ...(acknowledge ? { acknowledgeCapacityExceeded: true } : {}),
+        ...theoryAckFields(opts),
       },
       {
         onSuccess: () => {
           setAck(null);
+          warnings.clear();
           toast.success(
             `${selected.nameWithInitials} added as a walk-in${markAttended ? " and marked present" : ""}`,
           );
           done();
         },
         onError: (e) => {
-          if (getApiErrorCode(e) === "SESSION_CAPACITY_EXCEEDED" && !acknowledge) {
+          if (warnings.capture(e)) {
+            setAck(null);
+            return;
+          }
+          if (getApiErrorCode(e) === "SESSION_CAPACITY_EXCEEDED" && !opts.capacity) {
             setAck(capacityWarning((e as { details?: unknown }).details));
             return;
           }
@@ -177,7 +187,7 @@ const WalkInForm = ({
         <Button variant="outline" onClick={done} disabled={walkIn.isPending}>
           Cancel
         </Button>
-        <Button onClick={() => send(false)} disabled={walkIn.isPending}>
+        <Button onClick={() => send({})} disabled={walkIn.isPending}>
           {walkIn.isPending ? <Loader2Icon className="animate-spin" /> : <UserPlusIcon />}
           Add walk-in
         </Button>
@@ -188,8 +198,14 @@ const WalkInForm = ({
         description={ack ?? ""}
         confirmLabel="Add anyway"
         pending={walkIn.isPending}
-        onConfirm={() => send(true)}
+        onConfirm={() => send({ ...sent.current, capacity: true })}
         onCancel={() => setAck(null)}
+      />
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={walkIn.isPending}
+        confirmLabel="Add anyway"
+        onConfirm={(answer) => send({ ...sent.current, answer })}
       />
     </div>
   );

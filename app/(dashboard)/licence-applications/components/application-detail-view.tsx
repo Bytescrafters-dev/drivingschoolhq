@@ -942,6 +942,15 @@ export const ApplicationDetailView = ({
                 canWrite(TenantPermission.APPLICATION_PRICE_REVISE) &&
                 hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW),
             }}
+            practical={{
+              canView: hasPermission(TenantPermission.PRACTICAL_TRAINING_VIEW),
+              // The class capabilities decide (open application, active class); these hide while read-only.
+              canManage: canWrite(TenantPermission.PRACTICAL_TRAINING_MANAGE),
+              canCorrect: canWrite(TenantPermission.PRACTICAL_TRAINING_CORRECT),
+              canOpenSessions:
+                hasPermission(TenantPermission.PRACTICAL_TRAINING_VIEW) ||
+                hasPermission(TenantPermission.PRACTICAL_TRAINING_TRAIN),
+            }}
           />
         </TabsContent>
 

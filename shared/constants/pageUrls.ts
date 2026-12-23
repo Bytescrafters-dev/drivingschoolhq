@@ -32,6 +32,11 @@ export const THEORY_TRAINING = "/theory-training";
 export const THEORY_MY_SESSIONS = "/theory-training/my-sessions";
 export const theorySessionDetail = (id: string) =>
   `${THEORY_TRAINING}/sessions/${encodeURIComponent(id)}`;
+/** Practical (driving) training. */
+export const PRACTICAL_TRAINING = "/practical-training";
+export const PRACTICAL_MY_SESSIONS = "/practical-training/my-sessions";
+export const practicalSessionDetail = (id: string) =>
+  `${PRACTICAL_TRAINING}/sessions/${encodeURIComponent(id)}`;
 export const applicationDetail = (id: string) =>
   `${LICENCE_APPLICATIONS}/${encodeURIComponent(id)}`;
 /** The application's Stages tab with one stage opened (e.g. WRITTEN_TEST). */

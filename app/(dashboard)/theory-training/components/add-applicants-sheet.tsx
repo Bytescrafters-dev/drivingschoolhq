@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { Loader2Icon, SearchIcon, UserPlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { TrainingWarningsDialog, useTrainingWarnings } from "@/components/common/training-warnings-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,7 +30,7 @@ import {
   isGloballyHandledError,
   messageForCode,
 } from "@/lib/api/error-messages";
-import { bookedLabel, bulkErrors, capacityWarning } from "@/lib/theory-training";
+import { bookedLabel, bulkErrors, capacityWarning, theoryAckFields, type TheoryAck } from "@/lib/theory-training";
 import type { EligibleApplication, TheorySessionDetail } from "@/types/theory-training";
 import { AcknowledgeDialog } from "./confirm-dialog";
 
@@ -52,6 +53,9 @@ const AddApplicantsForm = ({
   const [rowErrors, setRowErrors] = useState<Map<string, string>>(new Map());
   const [alert, setAlert] = useState<string | null>(null);
   const [ack, setAck] = useState<string | null>(null);
+  // Agreed so far (capacity, training warnings): a resend keeps both.
+  const sent = useRef<TheoryAck>({});
+  const warnings = useTrainingWarnings();
   const one = useEnrolParticipant(session.id);
   const many = useEnrolParticipants(session.id);
   const pending = one.isPending || many.isPending;
@@ -78,6 +82,10 @@ const AddApplicantsForm = ({
 
   const onError = (e: unknown, acknowledged: boolean, count: number) => {
     const code = getApiErrorCode(e);
+    if (warnings.capture(e)) {
+      setAck(null);
+      return;
+    }
     if (code === "SESSION_CAPACITY_EXCEEDED" && !acknowledged) {
       setAck(capacityWarning((e as { details?: unknown }).details, count));
       return;
@@ -103,15 +111,18 @@ const AddApplicantsForm = ({
     setAlert(getApiErrorMessage(e));
   };
 
-  const send = (acknowledged: boolean) => {
+  const send = (opts: TheoryAck) => {
+    sent.current = opts;
+    const acknowledged = Boolean(opts.capacity);
     const ids = [...selected.keys()];
     if (ids.length === 0) return;
     setAlert(null);
     setRowErrors(new Map());
     onBusyChange(true);
-    const ackFlag = acknowledged ? { acknowledgeCapacityExceeded: true } : {};
+    const ackFlag = theoryAckFields(opts);
     const onSuccess = () => {
       setAck(null);
+      warnings.clear();
       toast.success(ids.length === 1 ? "Applicant booked" : `${ids.length} applicants booked`);
       done();
     };
@@ -229,7 +240,7 @@ const AddApplicantsForm = ({
           <Button variant="outline" onClick={done} disabled={pending}>
             Cancel
           </Button>
-          <Button onClick={() => send(false)} disabled={pending || selected.size === 0}>
+          <Button onClick={() => send({})} disabled={pending || selected.size === 0}>
             {pending ? <Loader2Icon className="animate-spin" /> : <UserPlusIcon />}
             {selected.size > 1 ? `Book ${selected.size}` : "Book"}
           </Button>
@@ -242,8 +253,14 @@ const AddApplicantsForm = ({
         description={ack ?? ""}
         confirmLabel="Book anyway"
         pending={pending}
-        onConfirm={() => send(true)}
+        onConfirm={() => send({ ...sent.current, capacity: true })}
         onCancel={() => setAck(null)}
+      />
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={pending}
+        confirmLabel="Book anyway"
+        onConfirm={(answer) => send({ ...sent.current, answer })}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarPlusIcon, ChevronDownIcon, HistoryIcon, Loader2Icon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, errorProps } from "@/components/common/field-error";
 import { FormErrorAlert } from "@/components/common/form-feedback";
+import { TrainingWarningsDialog, useTrainingWarnings } from "@/components/common/training-warnings-dialog";
 import {
   THEORY_HISTORY_PAGE_SIZE,
   useApplicationTheory,
@@ -36,7 +37,10 @@ import {
   sessionTitle,
   theoryNeedsAttention,
   theorySummaryText,
+  theoryAckFields,
+  type TheoryAck,
 } from "@/lib/theory-training";
+import { isAcknowledgementError } from "@/lib/training-warnings";
 import { cn } from "@/lib/utils";
 import { theorySessionDetail } from "@/shared/constants/pageUrls";
 import {
@@ -247,25 +251,34 @@ const ScheduleForm = ({ access, onDone }: { access: TheoryAccess; onDone: () => 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const [ack, setAck] = useState<string | null>(null);
+  // Agreed so far (capacity, training warnings): a resend keeps both.
+  const sent = useRef<TheoryAck>({});
+  const warnings = useTrainingWarnings();
   const [creating, setCreating] = useState(false);
 
-  const send = (acknowledge: boolean) => {
+  const send = (opts: TheoryAck) => {
+    sent.current = opts;
     if (!selectedId) return;
     schedule.mutate(
       {
         // A fresh id per attempt (the acknowledged resend is a new action).
         requestId: crypto.randomUUID(),
         sessionId: selectedId,
-        ...(acknowledge ? { acknowledgeCapacityExceeded: true } : {}),
+        ...theoryAckFields(opts),
       },
       {
         onSuccess: () => {
           setAck(null);
+          warnings.clear();
           toast.success("Booked into the session");
           onDone();
         },
         onError: (e) => {
-          if (getApiErrorCode(e) === "SESSION_CAPACITY_EXCEEDED" && !acknowledge) {
+          if (warnings.capture(e)) {
+            setAck(null);
+            return;
+          }
+          if (getApiErrorCode(e) === "SESSION_CAPACITY_EXCEEDED" && !opts.capacity) {
             setAck(capacityWarning((e as { details?: unknown }).details));
             return;
           }
@@ -280,6 +293,7 @@ const ScheduleForm = ({ access, onDone }: { access: TheoryAccess; onDone: () => 
   const alertError =
     schedule.error &&
     getApiErrorCode(schedule.error) !== "SESSION_CAPACITY_EXCEEDED" &&
+    !isAcknowledgementError(schedule.error) &&
     !isGloballyHandledError(schedule.error)
       ? schedule.error
       : null;
@@ -328,7 +342,7 @@ const ScheduleForm = ({ access, onDone }: { access: TheoryAccess; onDone: () => 
           Cancel
         </Button>
         <Button
-          onClick={() => (selectedId ? send(false) : setError("Choose a session"))}
+          onClick={() => (selectedId ? send({}) : setError("Choose a session"))}
           disabled={schedule.isPending}
         >
           {schedule.isPending && <Loader2Icon className="animate-spin" />}
@@ -342,8 +356,14 @@ const ScheduleForm = ({ access, onDone }: { access: TheoryAccess; onDone: () => 
         description={ack ?? ""}
         confirmLabel="Book anyway"
         pending={schedule.isPending}
-        onConfirm={() => send(true)}
+        onConfirm={() => send({ ...sent.current, capacity: true })}
         onCancel={() => setAck(null)}
+      />
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={schedule.isPending}
+        confirmLabel="Book anyway"
+        onConfirm={(answer) => send({ ...sent.current, answer })}
       />
       <SessionDialog
         open={creating}

@@ -1,6 +1,7 @@
 import { addHours, format, isSameDay, setMinutes, setSeconds } from "date-fns";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/shared/constants/common";
 import { THEORY_SESSION_STATUSES } from "@/shared/constants/theory-training";
+import type { WarningAcknowledgement } from "@/lib/training-warnings";
 import type {
   MySessionsScope,
   PendingAttendanceDetails,
@@ -169,6 +170,15 @@ export const capacityWarning = (details: unknown, adding = 1): string => {
   }
   return `This session is full. Add ${who} anyway?`;
 };
+
+/** What a resend has agreed to: the soft capacity limit and/or the training warnings. */
+export type TheoryAck = { capacity?: boolean; answer?: WarningAcknowledgement };
+
+/** Request fields for `ack` (nothing for a first attempt). */
+export const theoryAckFields = (ack: TheoryAck) => ({
+  ...(ack.capacity ? { acknowledgeCapacityExceeded: true as const } : {}),
+  ...(ack.answer ? { acknowledgement: ack.answer } : {}),
+});
 
 /** Per-application messages from 409 BULK_ENROLMENT_FAILED `details.errors`. */
 export const bulkErrors = (

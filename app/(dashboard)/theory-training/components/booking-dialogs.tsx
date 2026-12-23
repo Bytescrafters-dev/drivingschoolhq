@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, errorProps } from "@/components/common/field-error";
 import { FormErrorAlert } from "@/components/common/form-feedback";
+import { TrainingWarningsDialog, useTrainingWarnings } from "@/components/common/training-warnings-dialog";
 import {
   useCancelParticipant,
   useEnrolInto,
@@ -27,7 +28,8 @@ import {
   getApiErrorMessage,
   isGloballyHandledError,
 } from "@/lib/api/error-messages";
-import { capacityWarning, formatSessionTime } from "@/lib/theory-training";
+import { capacityWarning, formatSessionTime, theoryAckFields, type TheoryAck } from "@/lib/theory-training";
+import { isAcknowledgementError } from "@/lib/training-warnings";
 import { theorySessionDetail } from "@/shared/constants/pageUrls";
 import type { FollowUpApplication, Participant, TheorySession } from "@/types/theory-training";
 import { AcknowledgeDialog } from "./confirm-dialog";
@@ -39,7 +41,9 @@ const isCapacity = (error: unknown) => getApiErrorCode(error) === "SESSION_CAPAC
 
 /** Shown in the form unless it's a field error, the capacity prompt or handled app-wide. */
 const alertable = (error: unknown) =>
-  !error || isField(error) || isCapacity(error) || isGloballyHandledError(error) ? null : error;
+  !error || isField(error) || isCapacity(error) || isAcknowledgementError(error) || isGloballyHandledError(error)
+    ? null
+    : error;
 
 // ── Cancel a booking ───────────────────────────────────────────────────────
 
@@ -141,25 +145,34 @@ const MoveBookingForm = ({
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<{ target?: string; reason?: string }>({});
   const [ack, setAck] = useState<string | null>(null);
+  // Agreed so far (capacity, training warnings): a resend keeps both.
+  const sent = useRef<TheoryAck>({});
+  const warnings = useTrainingWarnings();
 
-  const send = (acknowledge: boolean) => {
+  const send = (opts: TheoryAck) => {
+    sent.current = opts;
     if (!target) return;
     move.mutate(
       {
         participantId: participant.id,
         targetSessionId: target.id,
         reason: reason.trim(),
-        ...(acknowledge ? { acknowledgeCapacityExceeded: true } : {}),
+        ...theoryAckFields(opts),
       },
       {
         onSuccess: (detail) => {
           setAck(null);
+          warnings.clear();
           toast.success(`Moved to ${formatSessionTime(detail.scheduledStartAt, detail.scheduledEndAt)}`);
           onDone();
           router.push(theorySessionDetail(detail.id));
         },
         onError: (e) => {
-          if (isCapacity(e) && !acknowledge) {
+          if (warnings.capture(e)) {
+            setAck(null);
+            return;
+          }
+          if (isCapacity(e) && !opts.capacity) {
             setAck(capacityWarning((e as { details?: unknown }).details));
             return;
           }
@@ -176,7 +189,7 @@ const MoveBookingForm = ({
     if (!target) next.target = "Choose a session";
     if (!reason.trim()) next.reason = "Give a reason";
     setErrors(next);
-    if (Object.keys(next).length === 0) send(false);
+    if (Object.keys(next).length === 0) send({});
   };
 
   return (
@@ -225,8 +238,14 @@ const MoveBookingForm = ({
         description={ack ?? ""}
         confirmLabel="Move anyway"
         pending={move.isPending}
-        onConfirm={() => send(true)}
+        onConfirm={() => send({ ...sent.current, capacity: true })}
         onCancel={() => setAck(null)}
+      />
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={move.isPending}
+        confirmLabel="Move anyway"
+        onConfirm={(answer) => send({ ...sent.current, answer })}
       />
     </div>
   );
@@ -268,8 +287,12 @@ const BookIntoForm = ({ application, onDone }: { application: FollowUpApplicatio
   const [target, setTarget] = useState<TheorySession | null>(null);
   const [error, setError] = useState<string>();
   const [ack, setAck] = useState<string | null>(null);
+  // Agreed so far (capacity, training warnings): a resend keeps both.
+  const sent = useRef<TheoryAck>({});
+  const warnings = useTrainingWarnings();
 
-  const send = (acknowledge: boolean) => {
+  const send = (opts: TheoryAck) => {
+    sent.current = opts;
     if (!target) return;
     enrol.mutate(
       {
@@ -277,18 +300,23 @@ const BookIntoForm = ({ application, onDone }: { application: FollowUpApplicatio
         // A fresh id per attempt (the acknowledged resend is a new action).
         requestId: crypto.randomUUID(),
         applicationId: application.id,
-        ...(acknowledge ? { acknowledgeCapacityExceeded: true } : {}),
+        ...theoryAckFields(opts),
       },
       {
         onSuccess: (detail) => {
           setAck(null);
+          warnings.clear();
           toast.success(
             `${application.applicationNumber} booked: ${formatSessionTime(detail.scheduledStartAt, detail.scheduledEndAt)}`,
           );
           onDone();
         },
         onError: (e) => {
-          if (isCapacity(e) && !acknowledge) {
+          if (warnings.capture(e)) {
+            setAck(null);
+            return;
+          }
+          if (isCapacity(e) && !opts.capacity) {
             setAck(capacityWarning((e as { details?: unknown }).details));
             return;
           }
@@ -317,7 +345,7 @@ const BookIntoForm = ({ application, onDone }: { application: FollowUpApplicatio
           Cancel
         </Button>
         <Button
-          onClick={() => (target ? send(false) : setError("Choose a session"))}
+          onClick={() => (target ? send({}) : setError("Choose a session"))}
           disabled={enrol.isPending}
         >
           {enrol.isPending && <Loader2Icon className="animate-spin" />}
@@ -330,8 +358,14 @@ const BookIntoForm = ({ application, onDone }: { application: FollowUpApplicatio
         description={ack ?? ""}
         confirmLabel="Book anyway"
         pending={enrol.isPending}
-        onConfirm={() => send(true)}
+        onConfirm={() => send({ ...sent.current, capacity: true })}
         onCancel={() => setAck(null)}
+      />
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={enrol.isPending}
+        confirmLabel="Book anyway"
+        onConfirm={(answer) => send({ ...sent.current, answer })}
       />
     </div>
   );

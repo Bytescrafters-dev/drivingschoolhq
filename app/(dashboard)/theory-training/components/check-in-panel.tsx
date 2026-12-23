@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { CameraScanner } from "@/components/common/qr-camera-scanner";
+import { TrainingWarningsDialog, useTrainingWarnings } from "@/components/common/training-warnings-dialog";
 import { SignedPhotoAvatar } from "@/components/common/signed-photo-avatar";
 import { ApplicationStatusBadge } from "@/components/licence-applications/application-badges";
 import { useApplicantPhotoLink } from "@/hooks/licence-applications/useLicenceApplications";
@@ -27,7 +28,14 @@ import {
   isGloballyHandledError,
   messageForCode,
 } from "@/lib/api/error-messages";
-import { CHECK_IN_HEADLINES, capacityWarning, checkInErrorMessage, walkInBlockerText } from "@/lib/theory-training";
+import {
+  CHECK_IN_HEADLINES,
+  capacityWarning,
+  checkInErrorMessage,
+  theoryAckFields,
+  walkInBlockerText,
+  type TheoryAck,
+} from "@/lib/theory-training";
 import { cn } from "@/lib/utils";
 import type { ScanCheckInResult } from "@/types/theory-training";
 import { AcknowledgeDialog } from "./confirm-dialog";
@@ -73,6 +81,9 @@ export const CheckInPanel = ({ sessionId }: { sessionId: string }) => {
   const [scanned, setScanned] = useState<Scanned | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ack, setAck] = useState<string | null>(null);
+  // Agreed so far (capacity, training warnings): a resend keeps both.
+  const sent = useRef<TheoryAck>({});
+  const warnings = useTrainingWarnings();
 
   const lookup = useCallback(
     (raw: string, via: "camera" | "typed") => {
@@ -105,7 +116,8 @@ export const CheckInPanel = ({ sessionId }: { sessionId: string }) => {
 
   const onCameraCode = useCallback((code: string) => lookup(code, "camera"), [lookup]);
 
-  const addWalkIn = (acknowledge: boolean) => {
+  const addWalkIn = (opts: TheoryAck) => {
+    sent.current = opts;
     if (!scanned) return;
     const { code, data } = scanned;
     walkIn.mutate(
@@ -113,17 +125,22 @@ export const CheckInPanel = ({ sessionId }: { sessionId: string }) => {
         requestId: crypto.randomUUID(),
         code,
         markAttended: true,
-        ...(acknowledge ? { acknowledgeCapacityExceeded: true } : {}),
+        ...theoryAckFields(opts),
       },
       {
         onSuccess: () => {
           setAck(null);
+          warnings.clear();
           setScanned(null);
           toast.success(`${data.application.nameWithInitials} added as a walk-in and checked in`);
           field.current?.focus();
         },
         onError: (e) => {
-          if (getApiErrorCode(e) === "SESSION_CAPACITY_EXCEEDED" && !acknowledge) {
+          if (warnings.capture(e)) {
+            setAck(null);
+            return;
+          }
+          if (getApiErrorCode(e) === "SESSION_CAPACITY_EXCEEDED" && !opts.capacity) {
             setAck(capacityWarning((e as { details?: unknown }).details));
             return;
           }
@@ -204,7 +221,7 @@ export const CheckInPanel = ({ sessionId }: { sessionId: string }) => {
                 {result.result === "NOT_ENROLLED" &&
                   (result.canWalkIn ? (
                     <div>
-                      <Button size="sm" onClick={() => addWalkIn(false)} disabled={walkIn.isPending}>
+                      <Button size="sm" onClick={() => addWalkIn({})} disabled={walkIn.isPending}>
                         {walkIn.isPending ? <Loader2Icon className="animate-spin" /> : <UserPlusIcon />}
                         Add as walk-in
                       </Button>
@@ -223,8 +240,14 @@ export const CheckInPanel = ({ sessionId }: { sessionId: string }) => {
         description={ack ?? ""}
         confirmLabel="Add anyway"
         pending={walkIn.isPending}
-        onConfirm={() => addWalkIn(true)}
+        onConfirm={() => addWalkIn({ ...sent.current, capacity: true })}
         onCancel={() => setAck(null)}
+      />
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={walkIn.isPending}
+        confirmLabel="Add anyway"
+        onConfirm={(answer) => addWalkIn({ ...sent.current, answer })}
       />
     </Card>
   );

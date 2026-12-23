@@ -26,6 +26,8 @@ type Props = {
   disabled?: boolean;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
+  /** Rows-per-page choices (default PAGE_SIZE_OPTIONS). */
+  pageSizeOptions?: number[];
 };
 
 /** Server-side pagination controls driven by `total/page/pageSize`. */
@@ -37,6 +39,7 @@ export const ListPagination = ({
   disabled,
   onPageChange,
   onPageSizeChange,
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
 }: Props) => {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -61,7 +64,7 @@ export const ListPagination = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent side="top">
-              {PAGE_SIZE_OPTIONS.map((size) => (
+              {pageSizeOptions.map((size) => (
                 <SelectItem key={size} value={String(size)}>
                   {size}
                 </SelectItem>

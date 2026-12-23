@@ -4,6 +4,7 @@ import type { CustomerListFilters } from "@/types/customer";
 import type { ApplicationListFilters } from "@/types/licence-application";
 import type { StaffListFilters } from "@/types/staff";
 import type { TheorySessionFilters } from "@/types/theory-training";
+import type { PracticalSessionFilters, ResourceQuery } from "@/types/practical-training";
 import type { MaintenanceFilters, VehicleListFilters } from "@/types/vehicle";
 import type {
   BookingKind,
@@ -36,6 +37,29 @@ export const queryKeys = {
     /** The signed-in user's sessions (not branch-scoped). */
     mySessions: (scope: string, page: number, pageSize: number) =>
       ["theory", "my-sessions", scope, page, pageSize] as const,
+  },
+  // Practical (driving) training. Any write invalidates `practical.all`.
+  practical: {
+    all: ["practical"] as const,
+    /** Branch-scoped. */
+    sessions: (branchId: string, filters: PracticalSessionFilters) =>
+      ["practical", "sessions", branchId, filters] as const,
+    session: (id: string) => ["practical", "session", id] as const,
+    /** Live driving conditions of the people booked. */
+    readiness: (id: string) => ["practical", "readiness", id] as const,
+    /** Branch-scoped. */
+    eligibleVehicles: (branchId: string, query: ResourceQuery) =>
+      ["practical", "eligible-vehicles", branchId, query] as const,
+    /** Branch-scoped. */
+    eligibleInstructors: (branchId: string, query: ResourceQuery) =>
+      ["practical", "eligible-instructors", branchId, query] as const,
+    eligibleApplications: (sessionId: string, search: string) =>
+      ["practical", "eligible-applications", sessionId, search] as const,
+    /** Branch-scoped. */
+    followUps: (branchId: string) => ["practical", "follow-ups", branchId] as const,
+    /** The signed-in instructor's sessions (not branch-scoped). */
+    mySessions: (scope: string, page: number, pageSize: number) =>
+      ["practical", "my-sessions", scope, page, pageSize] as const,
   },
   branches: {
     all: ["branches"] as const,
@@ -115,6 +139,12 @@ export const queryKeys = {
     // A signed link to a permit copy: refetched, never stored.
     permitFile: (permitId: string) => ["applications", "permit-file", permitId] as const,
     availableSessions: (id: string) => ["applications", "available-sessions", id] as const,
+    /** Practical training per class (overview, history, bookable sessions). */
+    practical: (id: string) => ["applications", "practical", id] as const,
+    practicalHistory: (id: string, classId: string, page: number) =>
+      ["applications", "practical-history", id, classId, page] as const,
+    practicalAvailable: (id: string, classId: string) =>
+      ["applications", "practical-available", id, classId] as const,
     /**
      * Card data (audited as a print): fetched per preview, never kept. Not
      * under "applications", so invalidating applications never re-prints.

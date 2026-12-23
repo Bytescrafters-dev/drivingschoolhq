@@ -1,5 +1,6 @@
 import type { ApplicationStatus, StageApplicability, StageProgress } from "@/types/licence-application";
 import type { PaginatedResponse } from "@/types/pagination";
+import type { WarningAcknowledgement } from "@/lib/training-warnings";
 
 type PersonRef = { id: string; fullName: string };
 
@@ -117,6 +118,7 @@ export type SessionInput = {
   language?: TheoryLanguage;
   location?: string;
   notes?: string;
+  acknowledgement?: WarningAcknowledgement;
 };
 
 /** PATCH (SCHEDULED only); no trainer. null clears an optional field. */
@@ -129,9 +131,14 @@ export type SessionPatch = {
   location?: string | null;
   notes?: string | null;
   acknowledgeCapacityBelowEnrolment?: boolean;
+  acknowledgement?: WarningAcknowledgement;
 };
 
-export type AssignTrainerInput = { trainerTenantUserId: string | null; reason?: string };
+export type AssignTrainerInput = {
+  trainerTenantUserId: string | null;
+  reason?: string;
+  acknowledgement?: WarningAcknowledgement;
+};
 
 // ── Bookings and follow-ups (step 2) ───────────────────────────────────────
 
@@ -144,9 +151,9 @@ export type EligibleApplication = {
   applicationType?: { code: string; name: string } | null;
 };
 
-export type EnrolInput = { requestId: string; applicationId: string; acknowledgeCapacityExceeded?: boolean };
-export type BulkEnrolInput = { applicationIds: string[]; acknowledgeCapacityExceeded?: boolean };
-export type RescheduleInput = { targetSessionId: string; reason: string; acknowledgeCapacityExceeded?: boolean };
+export type EnrolInput = { requestId: string; applicationId: string; acknowledgeCapacityExceeded?: boolean; acknowledgement?: WarningAcknowledgement };
+export type BulkEnrolInput = { applicationIds: string[]; acknowledgeCapacityExceeded?: boolean; acknowledgement?: WarningAcknowledgement };
+export type RescheduleInput = { targetSessionId: string; reason: string; acknowledgeCapacityExceeded?: boolean; acknowledgement?: WarningAcknowledgement };
 
 /** `details` of 409 SESSION_CAPACITY_EXCEEDED. */
 export type CapacityDetails = {
@@ -284,7 +291,7 @@ export type ApplicationTheory = {
 /** GET …/theory-training/available-sessions: upcoming sessions of the application's branch. */
 export type AvailableSessions = { items: TheorySession[] };
 
-export type ScheduleTheoryInput = { requestId: string; sessionId: string; acknowledgeCapacityExceeded?: boolean };
+export type ScheduleTheoryInput = { requestId: string; sessionId: string; acknowledgeCapacityExceeded?: boolean; acknowledgement?: WarningAcknowledgement };
 
 // ── Running a session (step 4) ─────────────────────────────────────────────
 
@@ -314,6 +321,7 @@ export type WalkInInput = {
   code?: string;
   markAttended?: boolean;
   acknowledgeCapacityExceeded?: boolean;
+  acknowledgement?: WarningAcknowledgement;
 };
 
 export type CompleteInput = { markRemainingAbsent?: boolean };

@@ -73,6 +73,7 @@ import { MedicalHeaderLine, MedicalStage } from "./medical-stage";
 import { TheoryHeaderLine, TheoryStage, type TheoryAccess } from "./theory-stage";
 import { WrittenTestHeaderLine, WrittenTestStage, type WrittenTestAccess } from "./written-test-stage";
 import { LearnerPermitStage, PermitHeaderLine, type PermitAccess } from "./learner-permit-stage";
+import { PracticalHeaderLine, PracticalStage, type PracticalAccess } from "./practical-stage";
 
 export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
   const label = STAGE_APPLICABILITY_LABELS[value];
@@ -129,6 +130,7 @@ type StageAccess = {
   theory: TheoryAccess;
   writtenTest: WrittenTestAccess;
   learnerPermit: PermitAccess;
+  practical: PracticalAccess;
 };
 
 const STAGE_ICONS: Record<StageType, LucideIcon> = {
@@ -201,6 +203,17 @@ const STAGE_DETAILS: Record<
     header: (stage) => stage.learnerPermit && <PermitHeaderLine summary={stage.learnerPermit} />,
     body: (stage, { learnerPermit }) => <LearnerPermitStage summary={stage.learnerPermit} access={learnerPermit} />,
     notRequired: (stage) => stage.learnerPermit?.summaryCode === "NOT_REQUIRED",
+  },
+  PRACTICAL_TRAINING: {
+    header: (stage) => stage.practical && <PracticalHeaderLine summary={stage.practical} />,
+    body: (stage, { practical }) => (
+      <PracticalStage
+        summary={stage.practical}
+        applicationVehicleClassId={stage.vehicleClass?.applicationVehicleClassId ?? null}
+        access={practical}
+      />
+    ),
+    notRequired: (stage) => stage.practical?.overall.status === "NOT_REQUIRED",
   },
 };
 
@@ -566,6 +579,7 @@ export const StagesTab = ({
   theory,
   writtenTest,
   learnerPermit,
+  practical,
 }: {
   applicationId: string;
   /** APPLICATIONS_MANAGE and the application is open. */
@@ -582,6 +596,8 @@ export const StagesTab = ({
   writtenTest: Omit<WrittenTestAccess, "applicationId">;
   /** Learner permit access (without the application id). */
   learnerPermit: Omit<PermitAccess, "applicationId">;
+  /** Practical training access (without the application id). */
+  practical: Omit<PracticalAccess, "applicationId">;
 }) => {
   const stages = useApplicationStages(applicationId);
   const openStageType = useSearchParams().get("stage");
@@ -590,6 +606,7 @@ export const StagesTab = ({
     theory: { applicationId, ...theory },
     writtenTest: { applicationId, ...writtenTest },
     learnerPermit: { applicationId, ...learnerPermit },
+    practical: { applicationId, ...practical },
   };
   const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
 

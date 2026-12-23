@@ -1,6 +1,7 @@
 import type { TheorySummary } from "@/types/theory-training";
 import type { WrittenTestSummary } from "@/types/written-test";
 import type { PermitSummary } from "@/types/learner-permit";
+import type { PracticalStageSummary } from "@/types/practical-training";
 import type { District } from "@/shared/constants/districts";
 import type { DrivingConditionType, Gender } from "@/types/customer";
 import type { PaginatedResponse } from "@/types/pagination";
@@ -532,6 +533,8 @@ export type ApplicationStage = {
   writtenTest?: WrittenTestSummary | null;
   /** LEARNER_PERMIT only (Chunk 13). */
   learnerPermit?: PermitSummary | null;
+  /** PRACTICAL_TRAINING only, one item per class (Chunk 14). */
+  practical?: PracticalStageSummary | null;
 };
 
 export type StageDeterminationInput = {

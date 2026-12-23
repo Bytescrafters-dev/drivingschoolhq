@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, errorProps } from "@/components/common/field-error";
 import { FormErrorAlert } from "@/components/common/form-feedback";
+import { TrainingWarningsDialog, useTrainingWarnings } from "@/components/common/training-warnings-dialog";
 import { useEligibleTrainers } from "@/hooks/theory-training/useTheoryTraining";
 import {
   useAssignTrainer,
@@ -33,7 +34,8 @@ import {
   getApiErrorMessage,
   isGloballyHandledError,
 } from "@/lib/api/error-messages";
-import type { TheorySessionDetail } from "@/types/theory-training";
+import { isAcknowledgementError, type WarningAcknowledgement } from "@/lib/training-warnings";
+import type { AssignTrainerInput, TheorySessionDetail } from "@/types/theory-training";
 
 const NONE = "__none__";
 const FIELD_CODES = new Set(["REASON_REQUIRED", "VALIDATION_FAILED"]);
@@ -71,6 +73,9 @@ const TrainerForm = ({ session, onDone }: { session: TheorySessionDetail; onDone
   const replacing = Boolean(session.trainer);
   const chosen = trainerId === NONE ? null : trainerId;
   const unchanged = chosen === (session.trainer?.id ?? null);
+  // The trainer has practical training then: resend the same request, acknowledged.
+  const warnings = useTrainingWarnings();
+  const resend = useRef<((answer: WarningAcknowledgement) => void) | null>(null);
 
   const submit = () => {
     const next: typeof errors = {};
@@ -78,25 +83,30 @@ const TrainerForm = ({ session, onDone }: { session: TheorySessionDetail; onDone
     if (replacing && !reason.trim()) next.reason = "Say why the trainer is changing";
     setErrors(next);
     if (Object.keys(next).length) return;
-    assign.mutate(
-      { trainerTenantUserId: chosen, ...(reason.trim() ? { reason: reason.trim() } : {}) },
-      {
-        onSuccess: (detail) => {
-          toast.success(detail.trainer ? `Trainer: ${detail.trainer.fullName}` : "Trainer removed");
-          onDone();
-        },
-        onError: (e) => {
-          if (closeOn(e, onDone)) return;
-          const code = getApiErrorCode(e) ?? "";
-          if (FIELD_CODES.has(code)) setErrors({ reason: getApiErrorMessage(e) ?? undefined });
-          else if (code === "TRAINER_NOT_ELIGIBLE" || code === "TRAINER_SCHEDULE_CONFLICT") {
-            setErrors({ trainer: getApiErrorMessage(e) ?? undefined });
-            void trainers.refetch();
-          }
-        },
-      },
-    );
+    send({ trainerTenantUserId: chosen, ...(reason.trim() ? { reason: reason.trim() } : {}) });
   };
+
+  const send = (input: AssignTrainerInput) =>
+    assign.mutate(input, {
+      onSuccess: (detail) => {
+        warnings.clear();
+        toast.success(detail.trainer ? `Trainer: ${detail.trainer.fullName}` : "Trainer removed");
+        onDone();
+      },
+      onError: (e) => {
+        if (warnings.capture(e)) {
+          resend.current = (answer) => send({ ...input, acknowledgement: answer });
+          return;
+        }
+        if (closeOn(e, onDone)) return;
+        const code = getApiErrorCode(e) ?? "";
+        if (FIELD_CODES.has(code)) setErrors({ reason: getApiErrorMessage(e) ?? undefined });
+        else if (code === "TRAINER_NOT_ELIGIBLE" || code === "TRAINER_SCHEDULE_CONFLICT") {
+          setErrors({ trainer: getApiErrorMessage(e) ?? undefined });
+          void trainers.refetch();
+        }
+      },
+    });
   const fieldError = (code: string) => FIELD_CODES.has(code) || code === "TRAINER_NOT_ELIGIBLE" || code === "TRAINER_SCHEDULE_CONFLICT";
 
   return (
@@ -144,7 +154,9 @@ const TrainerForm = ({ session, onDone }: { session: TheorySessionDetail; onDone
           <FieldError id="assign-reason-error" message={errors.reason} />
         </div>
       )}
-      <FormErrorAlert error={fieldError(getApiErrorCode(assign.error) ?? "") ? null : assign.error} />
+      <FormErrorAlert
+        error={fieldError(getApiErrorCode(assign.error) ?? "") || isAcknowledgementError(assign.error) ? null : assign.error}
+      />
       <DialogFooter>
         <Button variant="outline" onClick={onDone} disabled={assign.isPending}>
           Cancel
@@ -154,6 +166,12 @@ const TrainerForm = ({ session, onDone }: { session: TheorySessionDetail; onDone
           Save
         </Button>
       </DialogFooter>
+      <TrainingWarningsDialog
+        state={warnings}
+        pending={assign.isPending}
+        confirmLabel="Assign anyway"
+        onConfirm={(answer) => resend.current?.(answer)}
+      />
     </div>
   );
 };

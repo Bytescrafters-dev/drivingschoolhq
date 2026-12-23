@@ -29,14 +29,14 @@ export const ServiceSummaryCard = ({
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          Service
+          Service reminders
           {!retired && <ServiceStatusChip vehicle={vehicle} />}
         </CardTitle>
         {onRecordService && (
           <CardAction>
             <Button size="sm" variant="outline" onClick={onRecordService}>
               <WrenchIcon />
-              Record service
+              Record upcoming service
             </Button>
           </CardAction>
         )}
@@ -52,7 +52,9 @@ export const ServiceSummaryCard = ({
               </dd>
             </div>
             <div className="grid gap-1">
-              <dt className="text-muted-foreground text-xs">Next service date</dt>
+              <dt className="text-muted-foreground text-xs">
+                Next service date
+              </dt>
               <dd className="text-sm font-medium">
                 {service.nextServiceDate ? (
                   <>
@@ -90,8 +92,8 @@ export const ServiceSummaryCard = ({
           </dl>
         ) : (
           <p className="text-muted-foreground text-sm">
-            No service plan yet. Record a service with a next service date or
-            km to get reminders.
+            No service plan yet. Record a service with a next service date or km
+            to get reminders.
           </p>
         )}
       </CardContent>
