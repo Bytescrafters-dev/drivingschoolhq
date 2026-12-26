@@ -1,4 +1,5 @@
 import type { WrittenTestFilters } from "@/types/written-test";
+import type { FollowUpMode, PracticalTestFilters } from "@/types/practical-test";
 import type { InstructorProfileState } from "@/types/instructor";
 import type { CustomerListFilters } from "@/types/customer";
 import type { ApplicationListFilters } from "@/types/licence-application";
@@ -20,6 +21,18 @@ export const queryKeys = {
     /** Branch-scoped. */
     list: (branchId: string, filters: WrittenTestFilters) => ["written-tests", "list", branchId, filters] as const,
     attempt: (id: string) => ["written-tests", "attempt", id] as const,
+  },
+  // The official practical test. Application-side data lives under `applications`.
+  practicalTests: {
+    all: ["practical-tests"] as const,
+    /** Branch-scoped. */
+    day: (branchId: string, filters: PracticalTestFilters) => ["practical-tests", "day", branchId, filters] as const,
+    /** Branch-scoped. */
+    followUps: (branchId: string, mode: FollowUpMode, page: number) =>
+      ["practical-tests", "follow-ups", branchId, mode, page] as const,
+    attempt: (id: string) => ["practical-tests", "attempt", id] as const,
+    /** The trial-day card (signed photo link inside: refetched, not kept). */
+    trialDay: (applicationId: string, date: string) => ["practical-tests", "trial-day", applicationId, date] as const,
   },
   // Theory (written test) training. Any write invalidates `theory.all`.
   theory: {
@@ -143,6 +156,12 @@ export const queryKeys = {
     practical: (id: string) => ["applications", "practical", id] as const,
     practicalHistory: (id: string, classId: string, page: number) =>
       ["applications", "practical-history", id, classId, page] as const,
+    /** Official practical test overview + paged history. */
+    practicalTests: (id: string, page: number, pageSize: number) =>
+      ["applications", "practical-tests", id, page, pageSize] as const,
+    /** Readiness for a proposed test date (always fresh). */
+    practicalTestReadiness: (id: string, date: string) =>
+      ["applications", "practical-test-readiness", id, date] as const,
     practicalAvailable: (id: string, classId: string) =>
       ["applications", "practical-available", id, classId] as const,
     /**

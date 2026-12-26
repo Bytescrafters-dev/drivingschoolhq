@@ -1,8 +1,10 @@
 import type { ApiError } from "@/lib/api/client";
 
 /**
- * Training warnings staff may knowingly go ahead with (theory and practical).
- * 409 TRAINING_ACKNOWLEDGEMENT_REQUIRED / TRAINING_WARNINGS_CHANGED carry
+ * Warnings staff may knowingly go ahead with (theory and practical training,
+ * and scheduling the official practical test).
+ * 409 TRAINING_ACKNOWLEDGEMENT_REQUIRED / TRAINING_WARNINGS_CHANGED (and the
+ * PRACTICAL_TEST_ pair) carry
  * `{ acknowledgementRequired, warnings: { code, message, ...details }[], fingerprint }`;
  * the same request is sent again with `acknowledgement`.
  */
@@ -18,7 +20,12 @@ export type PendingWarnings = {
   changed: boolean;
 };
 
-export const ACKNOWLEDGEMENT_CODES = ["TRAINING_ACKNOWLEDGEMENT_REQUIRED", "TRAINING_WARNINGS_CHANGED"] as const;
+export const ACKNOWLEDGEMENT_CODES = [
+  "TRAINING_ACKNOWLEDGEMENT_REQUIRED",
+  "TRAINING_WARNINGS_CHANGED",
+  "PRACTICAL_TEST_ACKNOWLEDGEMENT_REQUIRED",
+  "PRACTICAL_TEST_WARNINGS_CHANGED",
+] as const;
 
 /** The warnings to show for a 409, or null when the error is something else. */
 export const pendingWarningsOf = (error: unknown): PendingWarnings | null => {
@@ -36,7 +43,7 @@ export const pendingWarningsOf = (error: unknown): PendingWarnings | null => {
   return {
     warnings: warnings.map((w) => ({ ...w, message: typeof w.message === "string" ? w.message : "" })),
     fingerprint: d.fingerprint,
-    changed: e.code === "TRAINING_WARNINGS_CHANGED",
+    changed: e.code === "TRAINING_WARNINGS_CHANGED" || e.code === "PRACTICAL_TEST_WARNINGS_CHANGED",
   };
 };
 
@@ -61,6 +68,8 @@ export const TRAINING_WARNING_TITLES: Record<string, string> = {
   CAPACITY_INCREASED_AFTER_ACCEPTANCE: "Capacity raised after the instructor accepted",
   UNUSUAL_START_TIME: "Unusual start time",
   DRIVING_READINESS_REVIEW: "Driving conditions to review",
+  PRACTICAL_TRAINING_INCOMPLETE: "Practical training not completed",
+  WRITTEN_TEST_NOT_PASSED: "No written test pass recorded",
 };
 
 /** A heading for a warning (its code when unknown). */

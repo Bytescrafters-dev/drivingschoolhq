@@ -72,7 +72,10 @@ export const TrainingWarningsDialog = ({
             <li key={`${w.code}-${i}`} className="flex gap-2 rounded-md border p-3 text-sm">
               <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
               <div className="grid gap-0.5">
-                <span className="font-medium">{warningTitle(w.code)}</span>
+                <span className="font-medium">
+                  {typeof w.vehicleClassCode === "string" && `Class ${w.vehicleClassCode}: `}
+                  {warningTitle(w.code)}
+                </span>
                 {w.message && <span className="text-muted-foreground">{w.message}</span>}
               </div>
             </li>

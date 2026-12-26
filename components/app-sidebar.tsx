@@ -36,6 +36,7 @@ import {
   PRACTICAL_MY_SESSIONS,
   PRACTICAL_TRAINING,
   WRITTEN_TESTS,
+  PRACTICAL_TESTS,
   DASHBOARD,
   INSTRUCTORS,
   MY_INSTRUCTOR_PROFILE,
@@ -60,6 +61,7 @@ const buildNav = ({
   canViewPractical,
   canTrainPractical,
   canViewWrittenTests,
+  canViewPracticalTests,
 }: {
   canViewCustomers: boolean;
   /** Also false while the school is suspended (read-only). */
@@ -81,6 +83,8 @@ const buildNav = ({
   canTrainPractical: boolean;
   /** WRITTEN_TEST_VIEW. */
   canViewWrittenTests: boolean;
+  /** PRACTICAL_TEST_VIEW. */
+  canViewPracticalTests: boolean;
 }) => [
   {
     title: "Dashboard",
@@ -147,15 +151,18 @@ const buildNav = ({
         },
       ]
     : []),
-  // Official DMT exams. Practical tests join this group in a later chunk.
-  ...(canViewWrittenTests
+  // Official DMT exams.
+  ...(canViewWrittenTests || canViewPracticalTests
     ? [
         {
           title: "Examinations",
-          url: WRITTEN_TESTS,
+          url: canViewWrittenTests ? WRITTEN_TESTS : PRACTICAL_TESTS,
           icon: IconClipboardCheck,
           collapsible: true,
-          items: [{ title: "Written Tests", url: WRITTEN_TESTS }],
+          items: [
+            ...(canViewWrittenTests ? [{ title: "Written Tests", url: WRITTEN_TESTS }] : []),
+            ...(canViewPracticalTests ? [{ title: "Practical Tests", url: PRACTICAL_TESTS }] : []),
+          ],
         },
       ]
     : []),
@@ -206,6 +213,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     canViewPractical: hasPermission(TenantPermission.PRACTICAL_TRAINING_VIEW),
     canTrainPractical: hasPermission(TenantPermission.PRACTICAL_TRAINING_TRAIN),
     canViewWrittenTests: hasPermission(TenantPermission.WRITTEN_TEST_VIEW),
+    canViewPracticalTests: hasPermission(TenantPermission.PRACTICAL_TEST_VIEW),
   });
 
   return (

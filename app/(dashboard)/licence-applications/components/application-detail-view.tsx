@@ -503,6 +503,7 @@ export const ApplicationDetailView = ({
   const showPayments = canViewFinance && Boolean(financialSummary);
   // Guideline results show age and height evidence: managers and front desk only.
   const showGuidelines = hasPermission(TenantPermission.APPLICATIONS_MANAGE);
+  const canViewPracticalTests = hasPermission(TenantPermission.PRACTICAL_TEST_VIEW);
   const visibleTabs: DetailTab[] = [
     "overview",
     "stages",
@@ -942,6 +943,7 @@ export const ApplicationDetailView = ({
                 canWrite(TenantPermission.APPLICATION_PRICE_REVISE) &&
                 hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW),
             }}
+            canViewPracticalTests={canViewPracticalTests}
             practical={{
               canView: hasPermission(TenantPermission.PRACTICAL_TRAINING_VIEW),
               // The class capabilities decide (open application, active class); these hide while read-only.

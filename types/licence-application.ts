@@ -1,6 +1,7 @@
 import type { TheorySummary } from "@/types/theory-training";
 import type { WrittenTestSummary } from "@/types/written-test";
 import type { PermitSummary } from "@/types/learner-permit";
+import type { PracticalTestStageSummary } from "@/types/practical-test";
 import type { PracticalStageSummary } from "@/types/practical-training";
 import type { District } from "@/shared/constants/districts";
 import type { DrivingConditionType, Gender } from "@/types/customer";
@@ -280,7 +281,11 @@ export type CloseApplicationInput = {
 /** Reasons staff choose when revising the price. */
 export type RevisablePriceReason = "DISCOUNT" | "CORRECTION" | "OTHER";
 /** Every recorded reason (a re-examination fee comes from a failed written test). */
-export type PriceReasonCode = RevisablePriceReason | "WRITTEN_TEST_REEXAMINATION_FEE" | "LEARNER_PERMIT_FEE";
+export type PriceReasonCode =
+  | RevisablePriceReason
+  | "WRITTEN_TEST_REEXAMINATION_FEE"
+  | "LEARNER_PERMIT_FEE"
+  | "PRACTICAL_TEST_REEXAMINATION_FEE";
 
 export type PaymentInput = {
   /** New per payment form; the same one on retry. */
@@ -351,6 +356,8 @@ export type PriceHistoryItem = HistoryBase & {
   writtenTestAttemptId?: string | null;
   /** Set for a learner permit fee (the subsequent permit it follows). */
   learnerPermitId?: string | null;
+  /** Set for a practical test re-examination fee (the failed attempt it follows). */
+  practicalTestAttemptId?: string | null;
 };
 
 export type LedgerHistoryItem = HistoryBase &
@@ -535,6 +542,8 @@ export type ApplicationStage = {
   learnerPermit?: PermitSummary | null;
   /** PRACTICAL_TRAINING only, one item per class (Chunk 14). */
   practical?: PracticalStageSummary | null;
+  /** PRACTICAL_TEST only, one item per class (Chunk 15). */
+  practicalTest?: PracticalTestStageSummary | null;
 };
 
 export type StageDeterminationInput = {

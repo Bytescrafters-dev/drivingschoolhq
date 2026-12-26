@@ -39,6 +39,7 @@ export const PRICE_REASON_LABELS: Record<PriceReasonCode, string> = {
   ...(Object.fromEntries(PRICE_REASONS.map((r) => [r.value, r.label])) as Record<RevisablePriceReason, string>),
   WRITTEN_TEST_REEXAMINATION_FEE: "Re-examination fee",
   LEARNER_PERMIT_FEE: "Learner permit fee",
+  PRACTICAL_TEST_REEXAMINATION_FEE: "Practical test re-examination fee",
 };
 
 export const SETTLEMENT_LABELS: Record<Settlement, string> = {

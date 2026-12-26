@@ -463,7 +463,12 @@ export type DetailTab = "overview" | "payments" | "stages" | "guidelines" | "doc
 
 /** `?tab=` value to show: unknown or hidden tabs fall back to overview. */
 export const resolveDetailTab = (raw: string | null, visible: DetailTab[]): DetailTab =>
-  raw && (visible as string[]).includes(raw) ? (raw as DetailTab) : "overview";
+  // The practical tests moved into Stages: old links still land there.
+  raw === "practical-tests"
+    ? "stages"
+    : raw && (visible as string[]).includes(raw)
+      ? (raw as DetailTab)
+      : "overview";
 
 // ── Stages (9D) ────────────────────────────────────────────────────────────
 

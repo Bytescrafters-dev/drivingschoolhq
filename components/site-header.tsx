@@ -26,6 +26,7 @@ import {
   PRACTICAL_MY_SESSIONS,
   PRACTICAL_TRAINING,
   WRITTEN_TESTS,
+  PRACTICAL_TESTS,
 } from "@/shared/constants/pageUrls";
 
 const resolvePageHeader = (pathname: string) => {
@@ -41,6 +42,7 @@ const resolvePageHeader = (pathname: string) => {
   if (pathname === THEORY_TRAINING) return "Written test training";
   if (pathname === THEORY_MY_SESSIONS) return "My written test sessions";
   if (pathname === WRITTEN_TESTS) return "Written tests";
+  if (pathname === PRACTICAL_TESTS) return "Practical tests";
   if (pathname.startsWith(`${THEORY_TRAINING}/sessions/`)) return "Training session";
   if (pathname === PRACTICAL_TRAINING) return "Practical training";
   if (pathname === PRACTICAL_MY_SESSIONS) return "My practical sessions";

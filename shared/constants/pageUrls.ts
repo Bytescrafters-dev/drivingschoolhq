@@ -44,6 +44,10 @@ export const applicationStage = (id: string, stageType: string) =>
   `${applicationDetail(id)}?tab=stages&stage=${encodeURIComponent(stageType)}`;
 /** The official DMT written exam. */
 export const WRITTEN_TESTS = "/written-tests";
+/** The official DMT practical test (trial). */
+export const PRACTICAL_TESTS = "/practical-tests";
+/** The application's practical test items in Stages (one per class). */
+export const applicationPracticalTests = (id: string) => applicationStage(id, "PRACTICAL_TEST");
 /** New application with the customer already chosen. */
 export const applicationCreateFor = (customerId: string) =>
   `${LICENCE_APPLICATIONS_CREATE}?customerId=${encodeURIComponent(customerId)}`;

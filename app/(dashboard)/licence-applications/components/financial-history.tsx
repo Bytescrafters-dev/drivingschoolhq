@@ -82,6 +82,7 @@ const RowBody = ({ row }: { row: HistoryRow }) => {
                 · {PRICE_REASON_LABELS[item.reasonCode] ?? item.reasonCode}
                 {item.writtenTestAttemptId && " (after a failed written test)"}
                 {item.learnerPermitId && " (learner permit)"}
+                {item.practicalTestAttemptId && " (after a failed practical test)"}
               </span>
             )}
           </p>

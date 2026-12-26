@@ -74,6 +74,7 @@ import { TheoryHeaderLine, TheoryStage, type TheoryAccess } from "./theory-stage
 import { WrittenTestHeaderLine, WrittenTestStage, type WrittenTestAccess } from "./written-test-stage";
 import { LearnerPermitStage, PermitHeaderLine, type PermitAccess } from "./learner-permit-stage";
 import { PracticalHeaderLine, PracticalStage, type PracticalAccess } from "./practical-stage";
+import { PracticalTestHeaderLine, PracticalTestStage, type PracticalTestAccess } from "./practical-test-stage";
 
 export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
   const label = STAGE_APPLICABILITY_LABELS[value];
@@ -131,6 +132,7 @@ type StageAccess = {
   writtenTest: WrittenTestAccess;
   learnerPermit: PermitAccess;
   practical: PracticalAccess;
+  practicalTest: PracticalTestAccess;
 };
 
 const STAGE_ICONS: Record<StageType, LucideIcon> = {
@@ -214,6 +216,17 @@ const STAGE_DETAILS: Record<
       />
     ),
     notRequired: (stage) => stage.practical?.overall.status === "NOT_REQUIRED",
+  },
+  PRACTICAL_TEST: {
+    header: (stage) => stage.practicalTest && <PracticalTestHeaderLine summary={stage.practicalTest} />,
+    body: (stage, { practicalTest }) => (
+      <PracticalTestStage
+        summary={stage.practicalTest}
+        applicationVehicleClassId={stage.vehicleClass?.applicationVehicleClassId ?? null}
+        access={practicalTest}
+      />
+    ),
+    notRequired: (stage) => stage.practicalTest?.class?.summaryCode === "NOT_REQUIRED",
   },
 };
 
@@ -365,6 +378,7 @@ const ConfirmForm = ({
             code === "STAGE_CLASS_WITHDRAWN" ||
             code === "WRITTEN_TEST_HAS_RECORDS" ||
             code === "LEARNER_PERMIT_HAS_RECORDS" ||
+            code === "PRACTICAL_TEST_HAS_RECORDS" ||
             code === "APPLICATION_STAGE_NOT_FOUND" ||
             code === "INVALID_APPLICATION_TRANSITION" ||
             code === "BRANCH_CLOSED"
@@ -580,6 +594,7 @@ export const StagesTab = ({
   writtenTest,
   learnerPermit,
   practical,
+  canViewPracticalTests,
 }: {
   applicationId: string;
   /** APPLICATIONS_MANAGE and the application is open. */
@@ -598,15 +613,21 @@ export const StagesTab = ({
   learnerPermit: Omit<PermitAccess, "applicationId">;
   /** Practical training access (without the application id). */
   practical: Omit<PracticalAccess, "applicationId">;
+  /** PRACTICAL_TEST_VIEW: the practical test details and actions in each class item. */
+  canViewPracticalTests: boolean;
 }) => {
   const stages = useApplicationStages(applicationId);
-  const openStageType = useSearchParams().get("stage");
+  const searchParams = useSearchParams();
+  // Old `?tab=practical-tests` links open the practical test items.
+  const openStageType =
+    searchParams.get("stage") ?? (searchParams.get("tab") === "practical-tests" ? "PRACTICAL_TEST" : null);
   const access: StageAccess = {
     medical: { applicationId, canView: canViewMedical, canManage: canManageMedical, canViewScans },
     theory: { applicationId, ...theory },
     writtenTest: { applicationId, ...writtenTest },
     learnerPermit: { applicationId, ...learnerPermit },
     practical: { applicationId, ...practical },
+    practicalTest: { applicationId, canView: canViewPracticalTests },
   };
   const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
 
