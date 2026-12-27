@@ -2,6 +2,7 @@ import type { TheorySummary } from "@/types/theory-training";
 import type { WrittenTestSummary } from "@/types/written-test";
 import type { PermitSummary } from "@/types/learner-permit";
 import type { PracticalTestStageSummary } from "@/types/practical-test";
+import type { IssuanceStageSummary } from "@/types/licence-issuance";
 import type { PracticalStageSummary } from "@/types/practical-training";
 import type { District } from "@/shared/constants/districts";
 import type { DrivingConditionType, Gender } from "@/types/customer";
@@ -266,7 +267,12 @@ export type AdvancePaymentInput = {
   notes?: string;
 };
 
+/**
+ * How a closure settled the balance. New closures send only WAIVE_OUTSTANDING (or nothing);
+ * KEEP_RECEIVABLE / CREDIT_REFUND_PENDING remain on closures made before Chunk 16.
+ */
 export type FinancialDisposition =
+  | "NONE"
   | "KEEP_RECEIVABLE"
   | "WAIVE_OUTSTANDING"
   | "CREDIT_REFUND_PENDING";
@@ -274,7 +280,7 @@ export type FinancialDisposition =
 export type CloseApplicationInput = {
   reason: string;
   expectedFinancialSequence?: number;
-  financialDisposition?: FinancialDisposition;
+  financialDisposition?: "WAIVE_OUTSTANDING";
   financialReason?: string;
 };
 
@@ -544,6 +550,8 @@ export type ApplicationStage = {
   practical?: PracticalStageSummary | null;
   /** PRACTICAL_TEST only, one item per class (Chunk 15). */
   practicalTest?: PracticalTestStageSummary | null;
+  /** LICENCE_ISSUANCE items: the recorded DMT endorsement, if any. */
+  licenceIssuance?: IssuanceStageSummary | null;
 };
 
 export type StageDeterminationInput = {

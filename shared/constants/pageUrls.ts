@@ -42,6 +42,8 @@ export const applicationDetail = (id: string) =>
 /** The application's Stages tab with one stage opened (e.g. WRITTEN_TEST). */
 export const applicationStage = (id: string, stageType: string) =>
   `${applicationDetail(id)}?tab=stages&stage=${encodeURIComponent(stageType)}`;
+/** The application's Payments tab. */
+export const applicationPayments = (id: string) => `${applicationDetail(id)}?tab=payments`;
 /** The official DMT written exam. */
 export const WRITTEN_TESTS = "/written-tests";
 /** The official DMT practical test (trial). */

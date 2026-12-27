@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, errorProps } from "@/components/common/field-error";
@@ -30,13 +31,10 @@ import {
   getApiErrorMessage,
   isGloballyHandledError,
 } from "@/lib/api/error-messages";
-import { closingBalance } from "@/lib/licence-applications";
+import { closingBalance, closingBalanceFromError } from "@/lib/licence-applications";
+import { applicationPayments } from "@/shared/constants/pageUrls";
 import { formatLKR } from "@/lib/utils";
-import type {
-  Application,
-  CloseApplicationInput,
-  FinancialDisposition,
-} from "@/types/licence-application";
+import type { Application, CloseApplicationInput } from "@/types/licence-application";
 
 export type CloseMode = "cancel" | "abandon";
 
@@ -57,40 +55,10 @@ const COPY: Record<CloseMode, { title: string; description: string; action: stri
   },
 };
 
-/** Money choices offered at closing, from the summary or the backend's `details.allowed`. */
-const DISPOSITIONS: FinancialDisposition[] = [
-  "KEEP_RECEIVABLE",
-  "WAIVE_OUTSTANDING",
-  "CREDIT_REFUND_PENDING",
-];
-const allowedFromError = (error: unknown): FinancialDisposition[] => {
-  if (getApiErrorCode(error) !== "APPLICATION_FINANCIAL_DISPOSITION_REQUIRED") return [];
-  const allowed = (error as ApiError).details as { allowed?: unknown } | undefined;
-  return Array.isArray(allowed?.allowed)
-    ? DISPOSITIONS.filter((d) => (allowed.allowed as unknown[]).includes(d))
-    : [];
-};
-
-const choiceLabel = (d: FinancialDisposition, amount: string | null) => {
-  const money = amount ? formatLKR(amount) : "the balance";
-  switch (d) {
-    case "KEEP_RECEIVABLE":
-      return `Keep ${money} as owed`;
-    case "WAIVE_OUTSTANDING":
-      return `Waive ${money}`;
-    case "CREDIT_REFUND_PENDING":
-      return `Refund ${money} later`;
-  }
-};
-const CHOICE_HINTS: Record<FinancialDisposition, string> = {
-  KEEP_RECEIVABLE: "It stays on record as owed and can still be paid after closing.",
-  WAIVE_OUTSTANDING: "The school won't collect it. Recorded as a waiver for the whole amount.",
-  CREDIT_REFUND_PENDING:
-    "The customer is owed this. Record the refund when the money is returned (or before closing).",
-};
-
-// Shown next to their field, or handled by reloading the balance.
+// Shown next to their field.
 const FIELD_CODES = new Set(["REASON_REQUIRED", "APPLICATION_FINANCIAL_CLOSURE_REASON_REQUIRED"]);
+// The case can't close as it stands: say why and close the dialog.
+const CLOSE_ON_CODES = new Set(["INVALID_APPLICATION_TRANSITION", "LICENCE_ISSUANCE_RECORDED", "APPLICATION_ALREADY_FINALIZED"]);
 
 const CloseBody = ({
   application,
@@ -112,29 +80,32 @@ const CloseBody = ({
   const summary = useFinancialSummary(application.id, canViewFinance);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
-  const [disposition, setDisposition] = useState<FinancialDisposition | null>(null);
+  const [waive, setWaive] = useState(false);
   const [financialReason, setFinancialReason] = useState("");
   const [financialError, setFinancialError] = useState<string>();
   const copy = COPY[mode];
 
-  const balance = closingBalance(summary.data);
-  const choices = (
-    balance.kind === "none" ? allowedFromError(mutation.error) : balance.choices
-  ).filter((d) => d !== "WAIVE_OUTSTANDING" || canWaive);
-  const amount = balance.kind === "none" ? null : balance.amount;
-  // Default to keeping the receivable (the first choice).
-  const chosen = disposition && choices.includes(disposition) ? disposition : (choices[0] ?? null);
+  // From the summary, or (staff without finance view) from the refusal's details.
+  const fromSummary = closingBalance(summary.data);
+  const balance =
+    fromSummary.kind === "none"
+      ? closingBalanceFromError(getApiErrorCode(mutation.error), (mutation.error as ApiError | null)?.details)
+      : fromSummary;
+  const amount = balance.kind === "none" || !balance.amount ? null : formatLKR(balance.amount);
+  // Strict settlement: credit must be refunded first; money owed is collected first or waived here.
+  const blocked = balance.kind === "credit" || (balance.kind === "outstanding" && !(canWaive && waive));
 
   const submit = () => {
     const value = reason.trim();
     const money = financialReason.trim();
     setError(value ? undefined : "Give a reason");
-    setFinancialError(chosen && !money ? "Explain the balance decision" : undefined);
-    if (!value || (chosen && !money)) return;
+    const waiving = balance.kind === "outstanding" && waive;
+    setFinancialError(waiving && !money ? "Explain why the balance is waived" : undefined);
+    if (!value || (waiving && !money) || blocked) return;
     const input: CloseApplicationInput = {
       reason: value,
       expectedFinancialSequence: summary.data?.financialSequence ?? application.financialSequence,
-      ...(chosen ? { financialDisposition: chosen, financialReason: money } : {}),
+      ...(waiving ? { financialDisposition: "WAIVE_OUTSTANDING" as const, financialReason: money } : {}),
     };
     mutation.mutate(input, {
       onSuccess: () => {
@@ -147,12 +118,12 @@ const CloseBody = ({
         else if (code === "APPLICATION_FINANCIAL_CLOSURE_REASON_REQUIRED") {
           setFinancialError(getApiErrorMessage(e) ?? undefined);
         } else if (isGloballyHandledError(e)) onDone();
-        else if (code === "INVALID_APPLICATION_TRANSITION") {
+        else if (code && CLOSE_ON_CODES.has(code)) {
           toast.error(getApiErrorMessage(e));
           onDone();
         }
-        // Stale balance / disposition errors: the summary reloads (the
-        // mutation invalidates it) and the alert asks to confirm again.
+        // Balance errors: the summary reloads (the mutation invalidates it) and the
+        // dialog shows what's owed.
       },
     });
   };
@@ -194,56 +165,68 @@ const CloseBody = ({
             <FieldError id="close-reason-error" message={error} />
           </div>
 
-          {choices.length > 0 && (
-            <div className="grid gap-3 rounded-lg border p-3">
-              <p className="text-sm font-medium" id="close-balance-label">
-                {balance.kind === "credit"
-                  ? `The customer is owed ${amount ? formatLKR(amount) : "a refund"}`
-                  : `${amount ? formatLKR(amount) : "A balance"} is still due`}
+          {balance.kind === "credit" && (
+            <div className="grid gap-2 rounded-lg border p-3 text-sm">
+              <p className="font-medium">The customer is owed {amount ?? "a refund"}</p>
+              <p className="text-muted-foreground text-xs">
+                Refund it first: an application can&apos;t close while money is owed back.
               </p>
-              <RadioGroup
-                aria-labelledby="close-balance-label"
-                value={chosen ?? undefined}
-                onValueChange={(v) => setDisposition(v as FinancialDisposition)}
-                disabled={mutation.isPending}
-                className="gap-2"
-              >
-                {choices.map((d) => (
-                  <div key={d} className="flex items-start gap-2">
-                    <RadioGroupItem id={`close-${d}`} value={d} className="mt-0.5" />
-                    <Label htmlFor={`close-${d}`} className="grid gap-0.5 font-normal">
-                      <span>{choiceLabel(d, amount)}</span>
-                      <span className="text-muted-foreground text-xs">{CHOICE_HINTS[d]}</span>
+              <Link href={applicationPayments(application.id)} className="text-xs underline underline-offset-4" onClick={onDone}>
+                Go to Payments
+              </Link>
+            </div>
+          )}
+
+          {balance.kind === "outstanding" && (
+            <div className="grid gap-3 rounded-lg border p-3">
+              <p className="text-sm font-medium">{amount ?? "A balance"} is still owed</p>
+              <p className="text-muted-foreground text-xs">
+                Record the payment first
+                {canWaive ? ", or waive it here (recorded as a waiver for the whole amount)." : ". Someone who can waive balances can also waive it here."}
+              </p>
+              <Link href={applicationPayments(application.id)} className="text-xs underline underline-offset-4" onClick={onDone}>
+                Record the payment in Payments
+              </Link>
+              {canWaive && (
+                <>
+                  <div className="flex items-start gap-2">
+                    <Checkbox
+                      id="close-waive"
+                      checked={waive}
+                      onCheckedChange={(v) => setWaive(v === true)}
+                      disabled={mutation.isPending}
+                      className="mt-0.5"
+                    />
+                    <Label htmlFor="close-waive" className="font-normal">
+                      Waive {amount ?? "the balance"} and close
                     </Label>
                   </div>
-                ))}
-              </RadioGroup>
-              <div className="grid gap-2">
-                <Label htmlFor="close-financial-reason">Why</Label>
-                <Textarea
-                  id="close-financial-reason"
-                  rows={2}
-                  maxLength={1000}
-                  placeholder={
-                    chosen === "WAIVE_OUTSTANDING"
-                      ? "e.g. Goodwill — customer moved abroad"
-                      : chosen === "CREDIT_REFUND_PENDING"
-                        ? "e.g. Refund by bank transfer next week"
-                        : "e.g. Will pay the balance next month"
-                  }
-                  value={financialReason}
-                  onChange={(e) => setFinancialReason(e.target.value)}
-                  {...errorProps("close-financial-reason-error", financialError)}
-                />
-                <FieldError id="close-financial-reason-error" message={financialError} />
-              </div>
+                  {waive && (
+                    <div className="grid gap-2">
+                      <Label htmlFor="close-financial-reason">Why is it waived?</Label>
+                      <Textarea
+                        id="close-financial-reason"
+                        rows={2}
+                        maxLength={500}
+                        placeholder="e.g. Goodwill — customer moved abroad"
+                        value={financialReason}
+                        onChange={(e) => setFinancialReason(e.target.value)}
+                        {...errorProps("close-financial-reason-error", financialError)}
+                      />
+                      <FieldError id="close-financial-reason-error" message={financialError} />
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
 
           <FormErrorAlert
             error={
               FIELD_CODES.has(getApiErrorCode(mutation.error) ?? "") ||
-              getApiErrorCode(mutation.error) === "INVALID_APPLICATION_TRANSITION"
+              CLOSE_ON_CODES.has(getApiErrorCode(mutation.error) ?? "") ||
+              // Shown as the balance box above.
+              balance.kind !== "none"
                 ? null
                 : mutation.error
             }
@@ -256,7 +239,7 @@ const CloseBody = ({
         <Button
           variant="destructive"
           onClick={submit}
-          disabled={mutation.isPending || (canViewFinance && !summary.isSuccess) || summary.isFetching}
+          disabled={mutation.isPending || blocked || (canViewFinance && !summary.isSuccess) || summary.isFetching}
         >
           {mutation.isPending && <Loader2Icon className="animate-spin" />}
           {copy.action}

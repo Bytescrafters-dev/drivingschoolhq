@@ -151,6 +151,12 @@ export const queryKeys = {
     learnerPermits: (id: string, date: string) => ["applications", "learner-permits", id, date] as const,
     // A signed link to a permit copy: refetched, never stored.
     permitFile: (permitId: string) => ["applications", "permit-file", permitId] as const,
+    /** The licence issuance stage (record, history, capabilities). */
+    licenceIssuance: (id: string) => ["applications", "licence-issuance", id] as const,
+    /** The final step: what blocks recording / completing (always fresh). */
+    finalization: (id: string) => ["applications", "finalization", id] as const,
+    // A signed link to the endorsement copy: refetched, never stored.
+    issuanceFile: (issuanceId: string) => ["applications", "issuance-file", issuanceId] as const,
     availableSessions: (id: string) => ["applications", "available-sessions", id] as const,
     /** Practical training per class (overview, history, bookable sessions). */
     practical: (id: string) => ["applications", "practical", id] as const,

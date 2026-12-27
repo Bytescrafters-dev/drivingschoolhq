@@ -51,6 +51,7 @@ export const SETTLEMENT_LABELS: Record<Settlement, string> = {
 };
 
 export const DISPOSITION_LABELS: Record<FinancialDisposition, string> = {
+  NONE: "Settled",
   KEEP_RECEIVABLE: "Keep as owed",
   WAIVE_OUTSTANDING: "Waive",
   CREDIT_REFUND_PENDING: "Refund later",

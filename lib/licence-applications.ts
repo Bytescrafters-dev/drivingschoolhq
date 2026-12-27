@@ -8,7 +8,6 @@ import { COST_PATTERN } from "@/shared/constants/vehicles";
 import type {
   AdvancePaymentInput,
   ApplicationListFilters,
-  FinancialDisposition,
   FinancialSummary,
   ApplicationDocument,
   ApplicationStage,
@@ -336,25 +335,29 @@ export const advanceToInput = (form: AdvanceForm): AdvancePaymentInput | undefin
 };
 
 /**
- * What the close dialog asks about money: nothing, the outstanding amount
- * (keep as owed, or waive) or the customer's credit (refund later).
+ * What closing needs about money (strict settlement, Chunk 16): nothing, the outstanding amount
+ * (collect it first, or waive it inline) or the customer's credit (refund it first: blocks).
  */
 export type ClosingBalance =
   | { kind: "none" }
-  | { kind: "outstanding"; amount: string; choices: FinancialDisposition[] }
-  | { kind: "credit"; amount: string; choices: FinancialDisposition[] };
+  | { kind: "outstanding"; amount: string }
+  | { kind: "credit"; amount: string };
 
 export const closingBalance = (summary: FinancialSummary | null | undefined): ClosingBalance => {
   if (!summary || summary.settlement === "UNINITIALIZED") return { kind: "none" };
-  if (isPositiveAmount(summary.outstanding)) {
-    return {
-      kind: "outstanding",
-      amount: summary.outstanding,
-      choices: ["KEEP_RECEIVABLE", "WAIVE_OUTSTANDING"],
-    };
+  if (isPositiveAmount(summary.outstanding)) return { kind: "outstanding", amount: summary.outstanding };
+  if (isPositiveAmount(summary.credit)) return { kind: "credit", amount: summary.credit };
+  return { kind: "none" };
+};
+
+/** The balance reported by a refused closure (for staff who can't see the summary). */
+export const closingBalanceFromError = (code: string | undefined, details: unknown): ClosingBalance => {
+  const d = (details ?? {}) as { outstanding?: unknown; credit?: unknown };
+  if (code === "APPLICATION_OUTSTANDING_BALANCE") {
+    return { kind: "outstanding", amount: typeof d.outstanding === "string" ? d.outstanding : "" };
   }
-  if (isPositiveAmount(summary.credit)) {
-    return { kind: "credit", amount: summary.credit, choices: ["CREDIT_REFUND_PENDING"] };
+  if (code === "APPLICATION_REFUNDABLE_CREDIT_UNRESOLVED") {
+    return { kind: "credit", amount: typeof d.credit === "string" ? d.credit : "" };
   }
   return { kind: "none" };
 };

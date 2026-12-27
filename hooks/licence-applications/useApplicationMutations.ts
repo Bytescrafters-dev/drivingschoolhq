@@ -111,8 +111,10 @@ const applyResponse = (queryClient: QueryClient, response: ApplicationResponse) 
     queryKeys.applications.detail(response.application.id),
     response,
   );
-  // Closing an application cancels its theory bookings.
+  // Closing an application cancels its theory bookings and scheduled written / practical tests.
   void queryClient.invalidateQueries({ queryKey: queryKeys.theory.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.writtenTests.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.practicalTests.all });
   return queryClient.invalidateQueries({ queryKey: queryKeys.applications.all });
 };
 

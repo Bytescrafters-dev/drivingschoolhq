@@ -7,6 +7,7 @@ import {
   AlertTriangleIcon,
   ArchiveIcon,
   ArrowRightIcon,
+  BadgeCheckIcon,
   PauseIcon,
   PlayIcon,
   RocketIcon,
@@ -85,6 +86,7 @@ import { CONDITION_LABELS, GENDER_LABELS } from "@/shared/constants/customers";
 import { districtLabel } from "@/shared/constants/districts";
 import {
   LICENCE_APPLICATIONS,
+  applicationStage,
   customerDetail,
 } from "@/shared/constants/pageUrls";
 import { TenantPermission } from "@/shared/constants/permissions";
@@ -503,7 +505,9 @@ export const ApplicationDetailView = ({
   const showPayments = canViewFinance && Boolean(financialSummary);
   // Guideline results show age and height evidence: managers and front desk only.
   const showGuidelines = hasPermission(TenantPermission.APPLICATIONS_MANAGE);
-  const canViewPracticalTests = hasPermission(TenantPermission.PRACTICAL_TEST_VIEW);
+  const canViewPracticalTests = hasPermission(
+    TenantPermission.PRACTICAL_TEST_VIEW,
+  );
   const visibleTabs: DetailTab[] = [
     "overview",
     "stages",
@@ -524,6 +528,9 @@ export const ApplicationDetailView = ({
     hasPhoto: Boolean(a.applicantSnapshot.photo),
     acknowledgementsMissing: eligibility.data?.acknowledgementsMissing ?? null,
   });
+  // The final step lives in Stages → Licence issuance (readiness and the dialog are there).
+  const canComplete =
+    a.status === "ACTIVE" && canWrite(TenantPermission.APPLICATIONS_COMPLETE);
   const { canCancel, canAbandon } = closePermissions(a.status, {
     canManage,
     canAdmin,
@@ -554,6 +561,7 @@ export const ApplicationDetailView = ({
         </div>
         {(canCancel ||
           canAbandon ||
+          canComplete ||
           canActivate ||
           canHold ||
           canResume ||
@@ -578,6 +586,14 @@ export const ApplicationDetailView = ({
               <Button onClick={() => setLifecycle("resume")}>
                 <PlayIcon />
                 Resume
+              </Button>
+            )}
+            {canComplete && (
+              <Button variant="outline" asChild>
+                <Link href={applicationStage(a.id, "LICENCE_ISSUANCE")}>
+                  <BadgeCheckIcon />
+                  Licence issued &amp; complete
+                </Link>
               </Button>
             )}
             {canCancel && (
@@ -666,6 +682,11 @@ export const ApplicationDetailView = ({
             scrolls sideways if the tabs still don't fit. */}
         <TabsList className="w-full max-w-full justify-start overflow-x-auto scrollbar-none sm:w-fit *:data-[slot=tabs-trigger]:px-1.5 *:data-[slot=tabs-trigger]:text-xs sm:*:data-[slot=tabs-trigger]:px-2 sm:*:data-[slot=tabs-trigger]:text-sm">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          {showGuidelines && (
+            <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
+          )}
+          {showPayments && <TabsTrigger value="payments">Payments</TabsTrigger>}
+          <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="stages">
             Stages
             {toConfirm > 0 && (
@@ -674,11 +695,6 @@ export const ApplicationDetailView = ({
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
-          {showGuidelines && (
-            <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
-          )}
-          {showPayments && <TabsTrigger value="payments">Payments</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview" className="mt-4 grid gap-6">
@@ -944,6 +960,9 @@ export const ApplicationDetailView = ({
                 hasPermission(TenantPermission.APPLICATION_FINANCE_VIEW),
             }}
             canViewPracticalTests={canViewPracticalTests}
+            canViewIssuanceCopy={hasPermission(
+              TenantPermission.LICENCE_ISSUANCE_RECORD,
+            )}
             practical={{
               canView: hasPermission(TenantPermission.PRACTICAL_TRAINING_VIEW),
               // The class capabilities decide (open application, active class); these hide while read-only.

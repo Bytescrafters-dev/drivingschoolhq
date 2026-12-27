@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,7 @@ import {
   type VehicleForm,
 } from "@/lib/practical-tests";
 import { isAcknowledgementError, type WarningAcknowledgement } from "@/lib/training-warnings";
+import { useRequestId } from "@/hooks/use-request-id";
 import { MAX_SCHEDULE_CLASSES, testConditionLabel } from "@/shared/constants/practical-tests";
 import type {
   PracticalTestAttempt,
@@ -56,15 +57,6 @@ import { DetailsFields, VehicleFields } from "./practical-test-fields";
 const DATE_CODES = new Set(["PRACTICAL_TEST_DATE_IN_PAST", "VALIDATION_FAILED"]);
 
 /** One request id per payload: the same request may be retried; a changed one is new. */
-const useRequestId = () => {
-  const ref = useRef<{ key: string; id: string } | null>(null);
-  return (payload: unknown) => {
-    const key = JSON.stringify(payload);
-    if (ref.current?.key !== key) ref.current = { key, id: crypto.randomUUID() };
-    return ref.current.id;
-  };
-};
-
 type ReadinessQuery = UseQueryResult<PracticalTestReadiness>;
 
 /** One class's readiness on a date: blockers stop scheduling, warnings are acknowledged when saving. */

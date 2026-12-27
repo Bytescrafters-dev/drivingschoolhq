@@ -42,6 +42,8 @@ import type {
 /** The attempt, the application or its finances changed meanwhile: reload. */
 export const PRACTICAL_TEST_STALE_CODES = new Set([
   "CONCURRENT_UPDATE",
+  // An issued class's result is locked by the recorded DMT endorsement.
+  "LICENCE_ISSUANCE_RECORDED",
   "PRACTICAL_TEST_STALE_REVISION",
   "INVALID_PRACTICAL_TEST_TRANSITION",
   "PRACTICAL_TEST_NOT_FOUND",

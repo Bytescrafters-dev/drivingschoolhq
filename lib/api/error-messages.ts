@@ -333,7 +333,7 @@ const MESSAGES: Record<string, string> = {
   // Official practical test (Chunk 15)
   PRACTICAL_TEST_NOT_FOUND: "This practical test wasn't found. It may belong to another branch.",
   PRACTICAL_TEST_CLASS_NOT_FOUND: "That class isn't on this application.",
-  APPLICATION_NOT_ACTIVE: "Only active applications can be scheduled for an official test.",
+  APPLICATION_NOT_ACTIVE: "The application isn't active (it's a draft, on hold or closed). Reload to see its status.",
   APPLICATION_CLOSED: "The application is closed.",
   PRACTICAL_TEST_ACKNOWLEDGEMENT_REQUIRED: "Review the warnings to continue.",
   PRACTICAL_TEST_WARNINGS_CHANGED: "The warnings changed. Review them again.",
@@ -364,6 +364,33 @@ const MESSAGES: Record<string, string> = {
   PRACTICAL_TEST_REVIEW_NOT_APPLICABLE: "Only a recorded pass can be reviewed.",
   PRACTICAL_TEST_HAS_RECORDS: "This class has a practical test pass or an open appointment. Cancel or correct it first.",
   CLASS_COMPLETED: "This class is completed (its practical test passed), so it can't be withdrawn.",
+  // Licence issuance and completion (Chunk 16)
+  OFFICIAL_ENDORSEMENT_NOT_CONFIRMED: "Record the DMT endorsement first (and confirm the DMT endorsed the learner permit).",
+  INCOMPLETE_REQUIRED_PRACTICAL_TESTS: "Not every required practical test is passed yet.",
+  ISSUANCE_CLASS_COVERAGE_MISMATCH:
+    "The endorsement must cover exactly the classes the application still requests. Reload; to change the classes, void the record and record it again.",
+  LICENCE_ISSUANCE_CLASS_NOT_IN_APPLICATION: "A class isn't on this application any more. Reload the form.",
+  LICENCE_ISSUANCE_SOURCE_INVALID: "A linked practical test or learner permit changed. Reload the form.",
+  LICENCE_ISSUANCE_DATE_IN_FUTURE: "The issue date can't be in the future.",
+  LICENCE_ISSUANCE_BEFORE_PRACTICAL_TEST: "The endorsement can't be dated before the practical test pass.",
+  LICENCE_ISSUANCE_EXPIRY_INVALID: "The stated expiry must be after the issue date.",
+  LICENCE_ISSUANCE_ENDORSEMENT_DATE_INVALID: "A class's endorsement date must be between its practical test pass and the issue date.",
+  LICENCE_ISSUANCE_NOT_APPLICABLE: "Licence issuance doesn't apply to this application.",
+  APPLICATION_ALREADY_FINALIZED: "The application is already closed. Reload to see it.",
+  ISSUANCE_ALREADY_CONFIRMED_REVIEW_REQUIRED:
+    "An endorsement is already recorded with different details. Use Correct to change it.",
+  LICENCE_ISSUANCE_RECORDED:
+    "The DMT endorsement is recorded, so this can't be changed. A manager can correct or void the endorsement first.",
+  LICENCE_ISSUANCE_CHANGED: "The endorsement shown is no longer the current one. Reload and try again.",
+  LICENCE_ISSUANCE_STALE_REVISION: "Someone changed this endorsement meanwhile. Reload and apply your change again.",
+  LICENCE_ISSUANCE_VOIDED: "That endorsement record was voided. Record it again.",
+  APPLICATION_OPERATIONAL_ACTIVITY_UNRESOLVED:
+    "A written or practical test appointment is still open. Record its outcome or cancel it first.",
+  APPLICATION_OUTSTANDING_BALANCE: "Money is still owed on this application. Record the payment, or waive it.",
+  APPLICATION_REFUNDABLE_CREDIT_UNRESOLVED: "The customer is owed a refund. Record the refund first.",
+  APPLICATION_FINANCIAL_UNINITIALIZED_OR_INCONSISTENT: "No agreed price is recorded. Agree the price first.",
+  LICENCE_ISSUANCE_NOT_FOUND: "This endorsement record wasn't found.",
+  LICENCE_ISSUANCE_FILE_NOT_FOUND: "There's no copy attached to this endorsement.",
   APPLICANT_DRIVING_IN_PROGRESS: "This applicant is driving right now. End the driving turn first.",
   VEHICLE_DRIVING_IN_PROGRESS: "This vehicle is being driven right now. End that turn first.",
   DRIVING_TURN_IN_PROGRESS: "Someone is still driving. End the driving turn first.",

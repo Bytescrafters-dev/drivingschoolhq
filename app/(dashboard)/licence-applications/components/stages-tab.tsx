@@ -75,6 +75,7 @@ import { WrittenTestHeaderLine, WrittenTestStage, type WrittenTestAccess } from 
 import { LearnerPermitStage, PermitHeaderLine, type PermitAccess } from "./learner-permit-stage";
 import { PracticalHeaderLine, PracticalStage, type PracticalAccess } from "./practical-stage";
 import { PracticalTestHeaderLine, PracticalTestStage, type PracticalTestAccess } from "./practical-test-stage";
+import { IssuanceHeaderLine, LicenceIssuanceStage, type IssuanceAccess } from "./licence-issuance-stage";
 
 export const ApplicabilityBadge = ({ value }: { value: StageApplicability }) => {
   const label = STAGE_APPLICABILITY_LABELS[value];
@@ -133,6 +134,7 @@ type StageAccess = {
   learnerPermit: PermitAccess;
   practical: PracticalAccess;
   practicalTest: PracticalTestAccess;
+  licenceIssuance: IssuanceAccess;
 };
 
 const STAGE_ICONS: Record<StageType, LucideIcon> = {
@@ -227,6 +229,12 @@ const STAGE_DETAILS: Record<
       />
     ),
     notRequired: (stage) => stage.practicalTest?.class?.summaryCode === "NOT_REQUIRED",
+  },
+  LICENCE_ISSUANCE: {
+    header: (stage) => stage.licenceIssuance && <IssuanceHeaderLine summary={stage.licenceIssuance} />,
+    body: (_stage, { licenceIssuance }) => <LicenceIssuanceStage access={licenceIssuance} />,
+    // Always required: every application ends with the recorded endorsement.
+    notRequired: () => false,
   },
 };
 
@@ -595,6 +603,7 @@ export const StagesTab = ({
   learnerPermit,
   practical,
   canViewPracticalTests,
+  canViewIssuanceCopy,
 }: {
   applicationId: string;
   /** APPLICATIONS_MANAGE and the application is open. */
@@ -615,6 +624,8 @@ export const StagesTab = ({
   practical: Omit<PracticalAccess, "applicationId">;
   /** PRACTICAL_TEST_VIEW: the practical test details and actions in each class item. */
   canViewPracticalTests: boolean;
+  /** LICENCE_ISSUANCE_RECORD: open the endorsement copy. */
+  canViewIssuanceCopy: boolean;
 }) => {
   const stages = useApplicationStages(applicationId);
   const searchParams = useSearchParams();
@@ -628,6 +639,7 @@ export const StagesTab = ({
     learnerPermit: { applicationId, ...learnerPermit },
     practical: { applicationId, ...practical },
     practicalTest: { applicationId, canView: canViewPracticalTests },
+    licenceIssuance: { applicationId, canViewCopy: canViewIssuanceCopy },
   };
   const [confirming, setConfirming] = useState<ApplicationStage | null>(null);
 
@@ -660,7 +672,7 @@ export const StagesTab = ({
     <div className="grid gap-6">
       <p className="text-muted-foreground text-sm">
         Steps of this application. Open a step for its details. Progress is worked out from what&apos;s
-        recorded (the medical, written test training, the written test and the learner permit so far; other steps come in later modules). A stage to confirm with the
+        recorded. A stage to confirm with the
         DMT never means &ldquo;not needed&rdquo; until it&apos;s confirmed.
       </p>
       {applicationStages.length > 0 && (
