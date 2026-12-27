@@ -28,7 +28,7 @@ import {
   reverseEntry,
   revisePrice,
   refreshApplicantSnapshot,
-  setDmtApplicationDate,
+  setDmtLodgement,
   updateApplication,
   scanStudentId,
   cancelMedical,
@@ -43,6 +43,7 @@ import { createUpload, uploadToStorage } from "@/lib/api/files";
 import type { DocumentFileType } from "@/lib/licence-applications";
 import { queryKeys } from "@/shared/constants/query-keys";
 import type {
+  DmtLodgementInput,
   AcknowledgeInput,
   ApplicationStage,
   CollectionInput,
@@ -153,8 +154,8 @@ export const useUpdateApplication = (id: string) =>
 export const useRefreshApplicantSnapshot = (id: string) =>
   useApplicationMutation(() => refreshApplicantSnapshot(id));
 
-export const useSetDmtApplicationDate = (id: string) =>
-  useApplicationMutation((date: string | null) => setDmtApplicationDate(id, date));
+export const useSetDmtLodgement = (id: string) =>
+  useApplicationMutation((input: DmtLodgementInput) => setDmtLodgement(id, input));
 
 export const useCancelApplication = (id: string) =>
   useApplicationMutation((input: CloseApplicationInput) => cancelApplication(id, input));

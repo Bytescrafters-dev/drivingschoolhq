@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api/client";
 import { applicationListQuery } from "@/lib/licence-applications";
 import type { PhotoLink } from "@/types/customer";
 import type {
+  DmtLodgementInput,
   Application,
   ApplicationConfiguration,
   ApplicationListFilters,
@@ -168,8 +169,9 @@ export const refreshApplicantSnapshot = (id: string) =>
   mutate(appPath(id, "/refresh-applicant-snapshot"), { method: "POST" });
 
 /** "YYYY-MM-DD", or null to clear. */
-export const setDmtApplicationDate = (id: string, date: string | null) =>
-  mutate(appPath(id, "/dmt-application-date"), { method: "PUT", body: json({ date }) });
+/** The DMT lodgement: date and (optional) barcode. */
+export const setDmtLodgement = (id: string, input: DmtLodgementInput) =>
+  mutate(appPath(id, "/dmt-application-date"), { method: "PUT", body: json(input) });
 
 export const cancelApplication = (id: string, input: CloseApplicationInput) =>
   mutate(appPath(id, "/cancel"), { method: "POST", body: json(input) });

@@ -172,6 +172,8 @@ export type Application = {
   /** Stale-check token for class amendments and closing (send it back). */
   financialSequence: number;
   dmtApplicationDate: string | null;
+  /** Digits as issued by the DMT at lodgement (unique in the school). */
+  dmtBarcode: string | null;
   activatedAt: string | null;
   /** Set while ON_HOLD. */
   heldAt: string | null;
@@ -276,6 +278,9 @@ export type FinancialDisposition =
   | "KEEP_RECEIVABLE"
   | "WAIVE_OUTSTANDING"
   | "CREDIT_REFUND_PENDING";
+
+/** PUT …/dmt-application-date: `barcode` left out keeps the stored one; `null` clears it. */
+export type DmtLodgementInput = { date: string | null; barcode?: string | null };
 
 export type CloseApplicationInput = {
   reason: string;
@@ -444,6 +449,7 @@ export type ApplicationSummary = {
   };
   vehicleClassCodes: string[];
   dmtApplicationDate: string | null;
+  dmtBarcode: string | null;
   createdAt: string;
 };
 

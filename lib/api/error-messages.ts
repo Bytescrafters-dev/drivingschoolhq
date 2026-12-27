@@ -190,6 +190,9 @@ const MESSAGES: Record<string, string> = {
   INVALID_APPLICATION_TRANSITION:
     "This application has changed status. It has been reloaded.",
   DMT_APPLICATION_DATE_IN_FUTURE: "The DMT date can't be in the future.",
+  INVALID_DMT_BARCODE: "The DMT barcode must be 6–20 digits.",
+  DMT_BARCODE_REQUIRES_DATE: "A DMT barcode needs the lodged date. Clear the barcode before clearing the date.",
+  DMT_BARCODE_ALREADY_USED: "This DMT barcode is already recorded on another application in this school.",
   REASON_REQUIRED: "Give a reason.",
   APPLICANT_PHOTO_NOT_SET: "This application has no applicant photo.",
   BRANCH_HAS_OPEN_APPLICATIONS:

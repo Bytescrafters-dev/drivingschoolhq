@@ -129,11 +129,18 @@ const SearchBox = ({
           type="search"
           className="pr-9 pl-9"
           maxLength={100}
-          placeholder="Application no., customer no., name, NIC or passport"
+          placeholder="Application no., customer no., name, NIC, passport or DMT barcode"
           value={text}
           onChange={(e) => {
             setText(e.target.value);
             push(e.target.value);
+          }}
+          // A barcode scanner types the digits then Enter: search at once.
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            push.cancel();
+            onSearch(text.trim() || null);
           }}
         />
         {text && (
@@ -208,6 +215,7 @@ const ApplicationsTable = ({ items }: { items: ApplicationSummary[] }) => (
             </TableCell>
             <TableCell className="align-top whitespace-nowrap">
               {a.dmtApplicationDate ? formatCalendarDate(a.dmtApplicationDate) : "—"}
+              {a.dmtBarcode && <div className="text-muted-foreground font-mono text-xs">{a.dmtBarcode}</div>}
             </TableCell>
             <TableCell className="align-top whitespace-nowrap">{formatDate(a.createdAt)}</TableCell>
           </TableRow>

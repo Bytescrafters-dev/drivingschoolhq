@@ -1,3 +1,4 @@
+import { isValidCalendarDate } from "@/lib/dates";
 import { lkrToCents } from "@/lib/utils";
 import {
   MEDICAL_CERTIFICATE_DOCUMENT_CODE,
@@ -7,6 +8,7 @@ import {
 import { COST_PATTERN } from "@/shared/constants/vehicles";
 import type {
   AdvancePaymentInput,
+  DmtLodgementInput,
   ApplicationListFilters,
   FinancialSummary,
   ApplicationDocument,
@@ -54,6 +56,48 @@ const VALID_STATUS_FILTERS = new Set([
 export const isStatusFilter = (value: string | null): boolean =>
   value !== null && VALID_STATUS_FILTERS.has(value);
 
+// ── DMT lodgement (date + barcode) ─────────────────────────────────────────
+
+/** 6–20 digits, kept as text (leading zeros survive). */
+export const DMT_BARCODE_PATTERN = /^\d{6,20}$/;
+
+/** As typed or scanned: spaces dropped. */
+export const normalizeDmtBarcode = (raw: string) => raw.replace(/\s+/g, "");
+
+/**
+ * The list search: digits and spaces only (a scanned or typed barcode) are sent without the
+ * spaces so the exact-barcode match works; anything else is just trimmed.
+ */
+export const searchTerm = (raw: string) => {
+  const value = raw.trim();
+  return /^[\d\s]+$/.test(value) ? normalizeDmtBarcode(value) : value;
+};
+
+export type DmtLodgementForm = { date: string; barcode: string };
+export type DmtLodgementIssues = Partial<Record<keyof DmtLodgementForm, string>>;
+
+export const dmtLodgementIssues = (f: DmtLodgementForm, today: string): DmtLodgementIssues => {
+  const issues: DmtLodgementIssues = {};
+  if (f.date && !isValidCalendarDate(f.date)) issues.date = "Enter a valid date";
+  else if (f.date && f.date > today) issues.date = "Can't be in the future";
+  const barcode = normalizeDmtBarcode(f.barcode);
+  if (barcode && !f.date) issues.barcode = "A barcode needs the lodged date: clear the barcode first";
+  else if (barcode && !DMT_BARCODE_PATTERN.test(barcode)) issues.barcode = "6–20 digits";
+  return issues;
+};
+
+/** The body: the barcode only when it changed (left out keeps it; null clears). Null when nothing changed. */
+export const dmtLodgementInput = (
+  before: { dmtApplicationDate: string | null; dmtBarcode: string | null },
+  f: DmtLodgementForm,
+): DmtLodgementInput | null => {
+  const date = f.date || null;
+  const barcode = normalizeDmtBarcode(f.barcode) || null;
+  const barcodeChanged = barcode !== before.dmtBarcode;
+  if (date === before.dmtApplicationDate && !barcodeChanged) return null;
+  return { date, ...(barcodeChanged ? { barcode } : {}) };
+};
+
 /**
  * Query string for the application list. `status` is always sent (the UI
  * defaults to OPEN, the API to ALL); defaults of the rest are omitted; a
@@ -66,7 +110,7 @@ export const applicationListQuery = (filters: ApplicationListFilters): string =>
     params.set("applicationTypeId", filters.applicationTypeId);
   }
   if (filters.vehicleClassCode) params.set("vehicleClassCode", filters.vehicleClassCode);
-  const search = filters.search.trim();
+  const search = searchTerm(filters.search);
   if (search.length >= 2) params.set("search", search.slice(0, 100));
   if (filters.sort !== "createdAt") params.set("sort", filters.sort);
   params.set("page", String(Math.max(1, filters.page)));

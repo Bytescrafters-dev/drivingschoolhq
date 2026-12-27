@@ -51,7 +51,7 @@ import { SpecialAssessmentBadge } from "@/components/customers/customer-badges";
 import { usePermissions } from "@/hooks/auth/usePermissions";
 import {
   useRefreshApplicantSnapshot,
-  useSetDmtApplicationDate,
+  useSetDmtLodgement,
 } from "@/hooks/licence-applications/useApplicationMutations";
 import {
   useApplication,
@@ -67,20 +67,25 @@ import {
 } from "@/lib/api/error-messages";
 import { ageOn, formatCustomerPhone } from "@/lib/customers";
 import {
-  dateToCalendarDate,
   formatCalendarDate,
   formatDate,
   formatDateTime,
-  isValidCalendarDate,
+  todayInColombo,
 } from "@/lib/dates";
 import {
   activationReadiness,
   closePermissions,
+  dmtLodgementInput,
+  dmtLodgementIssues,
   isOpenStatus,
+  normalizeDmtBarcode,
   resolveDetailTab,
   stagesToConfirm,
   type DetailTab,
+  type DmtLodgementForm,
+  type DmtLodgementIssues,
 } from "@/lib/licence-applications";
+import { cn } from "@/lib/utils";
 import { countryName } from "@/shared/constants/countries";
 import { CONDITION_LABELS, GENDER_LABELS } from "@/shared/constants/customers";
 import { districtLabel } from "@/shared/constants/districts";
@@ -273,43 +278,57 @@ const ApplicantCard = ({
   );
 };
 
-/** "Date lodged with DMT (if known)": editable while open. */
-const DmtDateCard = ({
+const DMT_DATE_CODES = new Set(["DMT_APPLICATION_DATE_IN_FUTURE", "INVALID_DATE"]);
+const DMT_BARCODE_CODES = new Set(["INVALID_DMT_BARCODE", "DMT_BARCODE_REQUIRES_DATE", "DMT_BARCODE_ALREADY_USED"]);
+
+/** The DMT lodgement (date + barcode): editable while open with APPLICATIONS_MANAGE. */
+const DmtLodgementCard = ({
   application,
   canEdit,
 }: {
   application: Application;
   canEdit: boolean;
 }) => {
-  const setDate = useSetDmtApplicationDate(application.id);
+  const save = useSetDmtLodgement(application.id);
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(application.dmtApplicationDate ?? "");
-  const [error, setError] = useState<string>();
-  const today = dateToCalendarDate(new Date());
+  const [form, setForm] = useState<DmtLodgementForm>({ date: "", barcode: "" });
+  const [issues, setIssues] = useState<DmtLodgementIssues>({});
+  const [unchanged, setUnchanged] = useState(false);
+  const today = todayInColombo();
+  const hasAny = Boolean(application.dmtApplicationDate || application.dmtBarcode);
 
-  const save = (date: string | null) => {
-    if (date && !isValidCalendarDate(date)) {
-      setError("Enter a valid date");
-      return;
-    }
-    if (date && date > today) {
-      setError("Can't be in the future");
-      return;
-    }
-    setError(undefined);
-    setDate.mutate(date, {
+  const open = () => {
+    setForm({ date: application.dmtApplicationDate ?? "", barcode: application.dmtBarcode ?? "" });
+    setIssues({});
+    setUnchanged(false);
+    setEditing(true);
+  };
+
+  const send = (next: DmtLodgementForm) => {
+    const found = dmtLodgementIssues(next, today);
+    setIssues(found);
+    if (Object.keys(found).length) return;
+    const input = dmtLodgementInput(application, next);
+    setUnchanged(!input);
+    if (!input) return;
+    save.mutate(input, {
       onSuccess: () => {
-        toast.success(date ? "DMT date saved" : "DMT date cleared");
+        toast.success(input.date ? "DMT lodgement saved" : "DMT lodgement cleared");
         setEditing(false);
       },
       onError: (e) => {
-        const code = getApiErrorCode(e);
-        if (
-          code === "DMT_APPLICATION_DATE_IN_FUTURE" ||
-          code === "INVALID_DATE"
-        ) {
-          setError(getApiErrorMessage(e) ?? undefined);
-        } else if (!isGloballyHandledError(e)) {
+        const code = getApiErrorCode(e) ?? "";
+        if (DMT_DATE_CODES.has(code)) setIssues({ date: getApiErrorMessage(e) ?? undefined });
+        else if (code === "DMT_BARCODE_ALREADY_USED") {
+          const other = (e as ApiError).details as { applicationNumber?: unknown } | undefined;
+          setIssues({
+            barcode:
+              typeof other?.applicationNumber === "string"
+                ? `Already recorded on ${other.applicationNumber}`
+                : "Already recorded on another application in this school",
+          });
+        } else if (DMT_BARCODE_CODES.has(code)) setIssues({ barcode: getApiErrorMessage(e) ?? undefined });
+        else if (!isGloballyHandledError(e)) {
           toast.error(getApiErrorMessage(e));
           setEditing(false);
         }
@@ -317,78 +336,106 @@ const DmtDateCard = ({
     });
   };
 
+  // A barcode is only issued at lodgement: it needs the date.
+  const barcodeWithoutDate = !form.date && normalizeDmtBarcode(form.barcode) !== "";
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Date lodged with DMT</CardTitle>
+        <CardTitle>DMT lodgement</CardTitle>
         <CardDescription>
-          If known. It may be before the school registration.
+          When the application was lodged with the DMT, and the barcode the DMT issued. The date may be before the school
+          registration.
         </CardDescription>
         {canEdit && !editing && (
           <CardAction>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setValue(application.dmtApplicationDate ?? "");
-                setEditing(true);
-              }}
-            >
+            <Button variant="ghost" size="sm" onClick={open}>
               <PencilIcon />
-              {application.dmtApplicationDate ? "Edit" : "Add"}
+              {hasAny ? "Edit" : "Add"}
             </Button>
           </CardAction>
         )}
       </CardHeader>
       <CardContent>
         {editing ? (
-          <div className="grid gap-3">
-            <div className="grid gap-2 sm:max-w-xs">
-              <Label htmlFor="dmt-date">Date lodged with DMT (if known)</Label>
-              <Input
-                id="dmt-date"
-                type="date"
-                max={today}
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                {...errorProps("dmt-date-error", error)}
-              />
-              <FieldError id="dmt-date-error" message={error} />
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(form);
+            }}
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="dmt-date">Date lodged with DMT (if known)</Label>
+                <Input
+                  id="dmt-date"
+                  type="date"
+                  max={today}
+                  value={form.date}
+                  disabled={save.isPending}
+                  onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
+                  {...errorProps("dmt-date-error", issues.date)}
+                />
+                <FieldError
+                  id="dmt-date-error"
+                  message={issues.date ?? (barcodeWithoutDate ? "Clear the barcode first" : undefined)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="dmt-barcode">DMT barcode</Label>
+                <Input
+                  id="dmt-barcode"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={40}
+                  className="font-mono"
+                  placeholder={form.date ? "Scan or type" : "Enter the date first"}
+                  value={form.barcode}
+                  // Kept editable while it holds a value so it can be cleared without a date.
+                  disabled={save.isPending || (!form.date && !form.barcode)}
+                  onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
+                  {...errorProps("dmt-barcode-error", issues.barcode)}
+                />
+                <FieldError id="dmt-barcode-error" message={issues.barcode} />
+              </div>
             </div>
+            {unchanged && <p className="text-muted-foreground text-sm">Nothing has changed.</p>}
             <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                onClick={() => save(value || null)}
-                disabled={setDate.isPending}
-              >
+              <Button type="submit" size="sm" disabled={save.isPending || barcodeWithoutDate}>
                 Save
               </Button>
-              {application.dmtApplicationDate && (
+              {hasAny && (
                 <Button
+                  type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={() => save(null)}
-                  disabled={setDate.isPending}
+                  onClick={() => send({ date: "", barcode: "" })}
+                  disabled={save.isPending}
                 >
-                  Clear date
+                  Clear both
                 </Button>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setEditing(false)}
-                disabled={setDate.isPending}
-              >
+              <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)} disabled={save.isPending}>
                 Cancel
               </Button>
             </div>
-          </div>
+          </form>
         ) : (
-          <p className="text-sm font-medium">
-            {application.dmtApplicationDate
-              ? formatCalendarDate(application.dmtApplicationDate)
-              : "Not recorded"}
-          </p>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-0.5">
+              <dt className="text-muted-foreground text-xs">Date lodged</dt>
+              <dd className="text-sm font-medium">
+                {application.dmtApplicationDate ? formatCalendarDate(application.dmtApplicationDate) : "Not recorded"}
+              </dd>
+            </div>
+            <div className="grid gap-0.5">
+              <dt className="text-muted-foreground text-xs">DMT barcode</dt>
+              <dd className={cn("text-sm", application.dmtBarcode ? "font-mono font-medium" : "text-muted-foreground")}>
+                {application.dmtBarcode ?? "No barcode"}
+              </dd>
+            </div>
+          </dl>
         )}
       </CardContent>
     </Card>
@@ -885,7 +932,7 @@ export const ApplicationDetailView = ({
                 </Card>
               )}
 
-              <DmtDateCard application={a} canEdit={open && canManage} />
+              <DmtLodgementCard application={a} canEdit={open && canManage} />
             </div>
 
             {/* <div className="grid gap-6">
