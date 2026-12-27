@@ -7,6 +7,7 @@ import {
 import {
   fetchMaintenance,
   fetchOdometerHistory,
+  fetchTrainingCertificates,
   fetchVehicle,
   fetchVehicles,
 } from "@/lib/api/vehicles";
@@ -64,5 +65,16 @@ export const useVehicleMaintenance = (id: string, filters: MaintenanceFilters) =
   useQuery({
     queryKey: queryKeys.vehicles.maintenance(id, filters),
     queryFn: () => fetchMaintenance(id, filters),
+    placeholderData: keepPreviousData,
+  });
+
+export const TRAINING_CERTIFICATE_PAGE_SIZE = 10;
+
+/** Today's certificate summary and the history (newest issue first, voided included). */
+export const useTrainingCertificates = (id: string, page: number, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.vehicles.trainingCertificates(id, page),
+    queryFn: () => fetchTrainingCertificates(id, page, TRAINING_CERTIFICATE_PAGE_SIZE),
+    enabled,
     placeholderData: keepPreviousData,
   });

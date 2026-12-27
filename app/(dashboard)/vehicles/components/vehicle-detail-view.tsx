@@ -67,6 +67,7 @@ import {
 } from "./maintenance-dialog";
 import { ServiceSummaryCard } from "./service-summary-card";
 import { OdometerCard } from "./odometer-card";
+import { TrainingCertificateCard } from "./training-certificate-card";
 import { TransferVehicleDialog } from "./transfer-vehicle-dialog";
 import { useVehicleActions } from "./use-vehicle-actions";
 import {
@@ -362,21 +363,6 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         }}
       />
 
-      {isOwn && (
-        <ServiceSummaryCard
-          vehicle={vehicle}
-          onRecordService={
-            canMaintain
-              ? () =>
-                  setMaintenance({
-                    kind: "create",
-                    presetType: "ROUTINE_SERVICE",
-                  })
-              : undefined
-          }
-        />
-      )}
-
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <Card>
           <CardHeader>
@@ -460,6 +446,8 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         </Card>
       </div>
 
+      <TrainingCertificateCard vehicle={vehicle} />
+
       <OdometerCard
         vehicle={vehicle}
         onRecord={canOperate ? () => actions.recordReading(vehicle) : undefined}
@@ -474,6 +462,21 @@ export const VehicleDetailView = ({ vehicleId }: { vehicleId: string }) => {
         onLend={canBook ? () => setNewBooking("lend") : undefined}
         onRentOut={canBook ? () => setNewBooking("rentOut") : undefined}
       />
+
+      {isOwn && (
+        <ServiceSummaryCard
+          vehicle={vehicle}
+          onRecordService={
+            canMaintain
+              ? () =>
+                  setMaintenance({
+                    kind: "create",
+                    presetType: "ROUTINE_SERVICE",
+                  })
+              : undefined
+          }
+        />
+      )}
 
       {isOwn && (
         <MaintenanceCard

@@ -182,6 +182,8 @@ export const queryKeys = {
     list: (branchId: string, filters: VehicleListFilters) =>
       ["vehicles", "list", branchId, filters] as const,
     detail: (id: string) => ["vehicles", "detail", id] as const,
+    /** DMT training vehicle certificate history (paged). */
+    trainingCertificates: (id: string, page: number) => ["vehicles", "training-certificates", id, page] as const,
     odometer: (id: string, page: number, pageSize: number) =>
       ["vehicles", "odometer", id, page, pageSize] as const,
     maintenance: (id: string, filters: MaintenanceFilters) =>

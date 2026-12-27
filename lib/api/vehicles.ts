@@ -16,6 +16,10 @@ import type {
   Vehicle,
   VehicleListFilters,
   VehiclePage,
+  CorrectTrainingCertificateInput,
+  RecordTrainingCertificateInput,
+  TrainingCertificatePage,
+  TrainingCertificateResult,
 } from "@/types/vehicle";
 
 // Only the list and register are branch-scoped (X-Branch-Id).
@@ -38,6 +42,29 @@ export const registerVehicle = (branchId: string, input: CreateVehicleInput) =>
   });
 
 export const fetchVehicle = (id: string) => apiFetch<Vehicle>(vehiclePath(id));
+
+// DMT training vehicle certificate (VEHICLES_VIEW to read; writes from the home branch).
+const certificatePath = (id: string, suffix = "") => vehiclePath(id, `/training-certificates${suffix}`);
+
+export const fetchTrainingCertificates = (id: string, page: number, pageSize: number) =>
+  apiFetch<TrainingCertificatePage>(
+    certificatePath(id, `?${new URLSearchParams({ page: String(page), pageSize: String(pageSize) })}`),
+  );
+
+export const recordTrainingCertificate = (id: string, input: RecordTrainingCertificateInput) =>
+  apiFetch<TrainingCertificateResult>(certificatePath(id), { method: "POST", body: json(input) });
+
+export const correctTrainingCertificate = (id: string, certificateId: string, input: CorrectTrainingCertificateInput) =>
+  apiFetch<TrainingCertificateResult>(certificatePath(id, `/${encodeURIComponent(certificateId)}/correct`), {
+    method: "POST",
+    body: json(input),
+  });
+
+export const voidTrainingCertificate = (id: string, certificateId: string, reason: string) =>
+  apiFetch<TrainingCertificateResult>(certificatePath(id, `/${encodeURIComponent(certificateId)}/void`), {
+    method: "POST",
+    body: json({ reason }),
+  });
 
 export const updateVehicle = (id: string, patch: UpdateVehicleInput) =>
   apiFetch<Vehicle>(vehiclePath(id), { method: "PATCH", body: json(patch) });

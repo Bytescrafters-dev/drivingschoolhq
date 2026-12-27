@@ -2,9 +2,9 @@ import { AlertTriangleIcon, CircleAlertIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { AMBER_BADGE, daysLeftLabel } from "@/components/licences/expiry";
 import { formatCalendarDate } from "@/lib/dates";
-import { formatKm, serviceDue, serviceWarning } from "@/lib/vehicles";
+import { certificateStatusText, formatKm, serviceDue, serviceWarning } from "@/lib/vehicles";
 import { VEHICLE_STATUS_LABELS } from "@/shared/constants/vehicles";
-import type { Vehicle, VehicleStatus } from "@/types/vehicle";
+import type { TrainingCertificateSummary, Vehicle, VehicleStatus } from "@/types/vehicle";
 
 export const VehicleStatusBadge = ({ status }: { status: VehicleStatus }) => {
   const label = VEHICLE_STATUS_LABELS[status];
@@ -157,4 +157,24 @@ export const NextService = ({ vehicle }: { vehicle: Vehicle }) => {
       <ServiceStatusChip vehicle={vehicle} />
     </span>
   );
+};
+
+/** The DMT training vehicle certificate today (informational; never a blocker). */
+export const CertificateBadge = ({ summary }: { summary: TrainingCertificateSummary | null }) => {
+  if (!summary) return <span className="text-muted-foreground">—</span>;
+  const text = certificateStatusText(summary);
+  switch (summary.status) {
+    case "VALID":
+      return <Badge variant="success">{text}</Badge>;
+    case "EXPIRING_SOON":
+      return <Badge className={AMBER_BADGE}>{text}</Badge>;
+    case "EXPIRED":
+      return <Badge variant="danger">{text}</Badge>;
+    default:
+      return (
+        <Badge variant="outline" className="text-muted-foreground">
+          {text}
+        </Badge>
+      );
+  }
 };

@@ -17,6 +17,8 @@ const ACTION_FLAGS = [
   "canCreate",
   "canEdit",
   "canChangeStatus",
+  "canRecordTrainingCertificate",
+  "canVoidTrainingCertificate",
 ] as const;
 
 /** A copy of `item` with every action flag it has set to false. */

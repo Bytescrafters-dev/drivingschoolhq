@@ -27,7 +27,9 @@ import {
   VEHICLE_STATUSES,
   VEHICLE_STATUS_LABELS,
 } from "@/shared/constants/vehicles";
+import { CERTIFICATE_STATUSES } from "@/lib/vehicles";
 import type {
+  TrainingCertificateStatus,
   VehicleHolding,
   VehicleListFilters,
   VehicleStatus,
@@ -46,6 +48,9 @@ const HOLDINGS: VehicleHolding[] = ["OWN", "BORROWED", "RENTED_IN"];
 const parseHolding = (value: string | null): VehicleHolding | null =>
   HOLDINGS.includes(value as VehicleHolding) ? (value as VehicleHolding) : null;
 
+const parseCertificate = (value: string | null): TrainingCertificateStatus | null =>
+  CERTIFICATE_STATUSES.includes(value as TrainingCertificateStatus) ? (value as TrainingCertificateStatus) : null;
+
 const parseStatus = (value: string | null): VehicleStatus | null =>
   VEHICLE_STATUSES.includes(value as VehicleStatus)
     ? (value as VehicleStatus)
@@ -61,6 +66,7 @@ const useVehicleUrlState = () => {
   const filters: VehicleListFilters = {
     status: parseStatus(searchParams.get("status")),
     holding: parseHolding(searchParams.get("holding")),
+    certificateStatus: parseCertificate(searchParams.get("cert")),
     vehicleClass: searchParams.get("class"),
     search: searchParams.get("q") ?? "",
     page: positiveInt(searchParams.get("page"), 1),
@@ -109,7 +115,7 @@ export const VehiclesView = () => {
 
   const branchName = branch?.name ?? "this branch";
   const hasFilters = Boolean(
-    filters.status || filters.vehicleClass || filters.search || filters.holding,
+    filters.status || filters.vehicleClass || filters.search || filters.holding || filters.certificateStatus,
   );
 
   // Facets ignore the class filter, so options stay stable while filtering.
@@ -163,6 +169,7 @@ export const VehiclesView = () => {
         search={filters.search}
         vehicleClass={filters.vehicleClass}
         holding={filters.holding}
+        certificate={filters.certificateStatus ?? null}
         classOptions={classOptions}
         onChange={(key, value) => update({ [key]: value })}
       />
@@ -193,7 +200,7 @@ export const VehiclesView = () => {
                 variant="outline"
                 className="mt-2"
                 onClick={() =>
-                  update({ status: null, class: null, q: null, holding: null })
+                  update({ status: null, class: null, q: null, holding: null, cert: null })
                 }
               >
                 Clear filters

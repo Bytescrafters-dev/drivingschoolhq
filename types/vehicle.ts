@@ -102,10 +102,85 @@ export type Vehicle = {
   /** Earliest scheduled loan/rental. */
   nextBooking: VehicleBooking | null;
   viewerAccess: VehicleViewerAccess;
+  /** The DMT training vehicle certificate today; null for outside (rented-in) vehicles. */
+  trainingVehicleCertificate: TrainingCertificateSummary | null;
+  /** Record / renew / correct (home branch, open, not retired). Not `canOperate`. */
+  canRecordTrainingCertificate: boolean;
+  /** Void (VEHICLES_MANAGE, home branch). */
+  canVoidTrainingCertificate: boolean;
   canOperate: boolean;
   canManage: boolean;
   createdAt: string;
   updatedAt: string;
+};
+
+// ── DMT training vehicle certificate (informational: never blocks or warns) ──
+
+export type TrainingCertificateStatus = "NOT_RECORDED" | "VALID" | "EXPIRING_SOON" | "EXPIRED";
+
+export type TrainingCertificateSummary = {
+  status: TrainingCertificateStatus;
+  currentCertificate: {
+    id: string;
+    certificateNumber: string | null;
+    issuedDate: string;
+    expiryDate: string;
+  } | null;
+  /** 0 on the expiry day; null without a current certificate. */
+  daysUntilExpiry: number | null;
+  /** The latest expiry before today, YYYY-MM-DD. */
+  lastExpiredOn: string | null;
+};
+
+export type TrainingCertificate = {
+  id: string;
+  certificateNumber: string | null;
+  inspectionDate: string | null;
+  issuedDate: string;
+  /** The last valid day. */
+  expiryDate: string;
+  notes: string | null;
+  recordStatus: "RECORDED" | "VOIDED";
+  voidReason: string | null;
+  voidedAt: string | null;
+  voidedBy: { id: string; fullName: string } | null;
+  /** Send as expectedVersion to correct. */
+  version: number;
+  recordedBy: { id: string; fullName: string };
+  recordedAt: string;
+  updatedAt: string;
+};
+
+/** Newest issue first, voided included. */
+export type TrainingCertificatePage = PaginatedResponse<TrainingCertificate> & {
+  trainingVehicleCertificate: TrainingCertificateSummary | null;
+};
+
+export type RecordTrainingCertificateInput = {
+  requestId: string;
+  certificateNumber?: string | null;
+  inspectionDate?: string | null;
+  issuedDate: string;
+  expiryDate: string;
+  notes?: string | null;
+};
+
+/** Changed fields only: `null` clears number / inspection / notes. */
+export type CorrectTrainingCertificateInput = {
+  expectedVersion: number;
+  reason: string;
+  certificateNumber?: string | null;
+  inspectionDate?: string | null;
+  issuedDate?: string;
+  expiryDate?: string;
+  notes?: string | null;
+};
+
+export type TrainingCertificateResult = {
+  certificate: TrainingCertificate;
+  trainingVehicleCertificate: TrainingCertificateSummary;
+  /** Record only: a retry of an earlier request. */
+  replayed?: boolean;
 };
 
 export type CreateVehicleInput = {
@@ -140,6 +215,8 @@ export type UpdateVehicleInput = Partial<
 
 export type VehicleListFilters = {
   status: VehicleStatus | null;
+  /** Vehicles list only (other pickers leave it out). */
+  certificateStatus?: TrainingCertificateStatus | null;
   holding: VehicleHolding | null;
   vehicleClass: string | null;
   search: string;

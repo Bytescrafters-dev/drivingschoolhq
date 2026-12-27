@@ -25,6 +25,7 @@ import type { Vehicle } from "@/types/vehicle";
 import { BookingFlags } from "./bookings/booking-badges";
 import {
   ClassNotOfferedBadge,
+  CertificateBadge,
   ComplianceChip,
   NextService,
   VehicleStatusBadge,
@@ -191,6 +192,11 @@ export const VehiclesTable = ({ vehicles, busyId, ...handlers }: Props) => {
         ) : (
           <ComplianceChip vehicle={row.original} which="insurance" />
         ),
+    },
+    {
+      id: "certificate",
+      header: "DMT certificate",
+      cell: ({ row }) => <CertificateBadge summary={row.original.trainingVehicleCertificate} />,
     },
     {
       id: "nextService",

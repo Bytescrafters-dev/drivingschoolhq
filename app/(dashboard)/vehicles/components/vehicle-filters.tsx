@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { CERTIFICATE_STATUSES } from "@/lib/vehicles";
+import type { TrainingCertificateStatus } from "@/types/vehicle";
 import { useDebouncedCallback } from "use-debounce";
 import { SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,13 @@ import {
 
 const ALL = "all";
 
+const CERTIFICATE_STATUS_LABELS: Record<TrainingCertificateStatus, string> = {
+  NOT_RECORDED: "Certificate not recorded",
+  VALID: "Certificate valid",
+  EXPIRING_SOON: "Certificate expiring soon",
+  EXPIRED: "Certificate expired",
+};
+
 /** A class filter option; `count` is omitted when unknown. */
 export type ClassFilterOption = { code: string; name: string; count?: number };
 
@@ -29,14 +38,16 @@ type Props = {
   search: string;
   vehicleClass: string | null;
   holding: string | null;
+  certificate: string | null;
   classOptions: ClassFilterOption[];
-  onChange: (key: "q" | "class" | "holding", value: string | null) => void;
+  onChange: (key: "q" | "class" | "holding" | "cert", value: string | null) => void;
 };
 
 export const VehicleFilters = ({
   search: initialSearch,
   vehicleClass,
   holding,
+  certificate,
   classOptions,
   onChange,
 }: Props) => {
@@ -48,7 +59,7 @@ export const VehicleFilters = ({
   );
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_11rem]">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_11rem_12rem]">
       <div className="relative">
         <Label htmlFor="vehicle-search" className="sr-only">
           Search by registration, make or model
@@ -117,6 +128,23 @@ export const VehicleFilters = ({
           {HOLDINGS.map((h) => (
             <SelectItem key={h.value} value={h.value}>
               {h.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select
+        value={certificate ?? ALL}
+        onValueChange={(v) => onChange("cert", v === ALL ? null : v)}
+      >
+        <SelectTrigger className="w-full" aria-label="Filter by DMT training vehicle certificate">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>Any certificate</SelectItem>
+          {CERTIFICATE_STATUSES.map((s) => (
+            <SelectItem key={s} value={s}>
+              {CERTIFICATE_STATUS_LABELS[s]}
             </SelectItem>
           ))}
         </SelectContent>

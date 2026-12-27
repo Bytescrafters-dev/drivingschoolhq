@@ -8,6 +8,9 @@ import type { ApiError } from "@/lib/api/client";
 import { getApiErrorCode } from "@/lib/api/error-messages";
 import {
   correctOdometer,
+  correctTrainingCertificate,
+  recordTrainingCertificate,
+  voidTrainingCertificate,
   recordMaintenance,
   updateMaintenance,
   reactivateVehicle,
@@ -21,6 +24,9 @@ import {
 import { queryKeys } from "@/shared/constants/query-keys";
 import type {
   CorrectOdometerInput,
+  CorrectTrainingCertificateInput,
+  RecordTrainingCertificateInput,
+  TrainingCertificateResult,
   CreateMaintenanceInput,
   RecordMaintenanceResponse,
   UpdateMaintenanceInput,
@@ -43,6 +49,11 @@ const STALE_VEHICLE_CODES = new Set([
   "VEHICLE_ALREADY_IN_BRANCH",
   "BRANCH_CLOSED",
   "MAINTENANCE_RECORD_NOT_FOUND",
+  "VEHICLE_HOME_BRANCH_ONLY",
+  "VEHICLE_NOT_TENANT_OWNED",
+  "TRAINING_CERTIFICATE_NOT_FOUND",
+  "TRAINING_CERTIFICATE_STALE_VERSION",
+  "TRAINING_CERTIFICATE_VOIDED",
 ]);
 
 // Our view of the branches (status, licence, offered classes) is out of date.
@@ -146,3 +157,29 @@ export const useUpdateMaintenance = (id: string) => {
     onError: (error) => refetchIfStale(queryClient, error),
   });
 };
+
+/**
+ * Certificate commands return the record and today's summary: refetch the vehicle (detail and
+ * list rows carry the summary and flags) and the history.
+ */
+const useCertificateCommand = <TVariables>(fn: (variables: TVariables) => Promise<TrainingCertificateResult>) => {
+  const queryClient = useQueryClient();
+  return useMutation<TrainingCertificateResult, ApiError, TVariables>({
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.all }),
+    onError: (error) => refetchIfStale(queryClient, error),
+  });
+};
+
+export const useRecordTrainingCertificate = (id: string) =>
+  useCertificateCommand((input: RecordTrainingCertificateInput) => recordTrainingCertificate(id, input));
+
+export const useCorrectTrainingCertificate = (id: string) =>
+  useCertificateCommand(({ certificateId, input }: { certificateId: string; input: CorrectTrainingCertificateInput }) =>
+    correctTrainingCertificate(id, certificateId, input),
+  );
+
+export const useVoidTrainingCertificate = (id: string) =>
+  useCertificateCommand(({ certificateId, reason }: { certificateId: string; reason: string }) =>
+    voidTrainingCertificate(id, certificateId, reason),
+  );
