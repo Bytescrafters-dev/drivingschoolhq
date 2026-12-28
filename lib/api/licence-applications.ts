@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api/client";
 import { applicationListQuery } from "@/lib/licence-applications";
 import type { PhotoLink } from "@/types/customer";
 import type {
+  ApplicationColorLabel,
   DmtLodgementInput,
   Application,
   ApplicationConfiguration,
@@ -169,6 +170,13 @@ export const refreshApplicantSnapshot = (id: string) =>
   mutate(appPath(id, "/refresh-applicant-snapshot"), { method: "POST" });
 
 /** "YYYY-MM-DD", or null to clear. */
+/** Selects or clears one colour label; returns the resulting set. */
+export const setApplicationLabel = (id: string, color: ApplicationColorLabel, selected: boolean) =>
+  apiFetch<{ labels: ApplicationColorLabel[] }>(appPath(id, "/labels"), {
+    method: "PATCH",
+    body: json({ color, selected }),
+  });
+
 /** The DMT lodgement: date and (optional) barcode. */
 export const setDmtLodgement = (id: string, input: DmtLodgementInput) =>
   mutate(appPath(id, "/dmt-application-date"), { method: "PUT", body: json(input) });

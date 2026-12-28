@@ -1,4 +1,5 @@
 import type {
+  ApplicationColorLabel,
   ApplicationSort,
   ApplicationStatus,
   ApplicationStatusFilter,
@@ -192,3 +193,15 @@ export const STAGE_PROGRESS_LABELS: Record<StageProgress, string> = {
 
 /** The checklist's configured medical certificate item. */
 export const MEDICAL_CERTIFICATE_DOCUMENT_CODE = "MEDICAL_CERTIFICATE";
+
+/**
+ * Colour labels in their fixed order. Classes are full literals (Tailwind scans them):
+ * `swatch` fills a toggle / bar, `ring` outlines the unselected toggle.
+ */
+export const APPLICATION_LABELS: { value: ApplicationColorLabel; name: string; swatch: string; ring: string }[] = [
+  { value: "RED", name: "Red", swatch: "bg-red-500 dark:bg-red-400", ring: "border-red-500 dark:border-red-400" },
+  { value: "GREEN", name: "Green", swatch: "bg-emerald-500 dark:bg-emerald-400", ring: "border-emerald-500 dark:border-emerald-400" },
+  { value: "BLUE", name: "Blue", swatch: "bg-blue-500 dark:bg-blue-400", ring: "border-blue-500 dark:border-blue-400" },
+  { value: "PURPLE", name: "Purple", swatch: "bg-purple-500 dark:bg-purple-400", ring: "border-purple-500 dark:border-purple-400" },
+  { value: "YELLOW", name: "Yellow", swatch: "bg-yellow-400 dark:bg-yellow-300", ring: "border-yellow-400 dark:border-yellow-300" },
+];

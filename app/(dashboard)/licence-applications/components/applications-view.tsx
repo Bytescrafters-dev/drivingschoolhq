@@ -37,7 +37,8 @@ import {
   useApplications,
 } from "@/hooks/licence-applications/useLicenceApplications";
 import { formatCalendarDate, formatDate } from "@/lib/dates";
-import { isStatusFilter } from "@/lib/licence-applications";
+import { LabelBars, LabelFilter } from "@/components/licence-applications/application-labels";
+import { isStatusFilter, parseLabels } from "@/lib/licence-applications";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/shared/constants/common";
 import {
   APPLICATION_SORTS,
@@ -81,6 +82,7 @@ const useApplicationUrlState = () => {
       : DEFAULT_APPLICATION_STATUS,
     applicationTypeId: searchParams.get("type"),
     vehicleClassCode: searchParams.get("class"),
+    labels: parseLabels(searchParams.get("labels")),
     search: searchParams.get("q") ?? "",
     sort: SORTS.includes(sort) ? sort : "createdAt",
     page: positiveInt(searchParams.get("page"), 1),
@@ -192,6 +194,7 @@ const ApplicationsTable = ({ items }: { items: ApplicationSummary[] }) => (
               >
                 {a.applicationNumber}
               </Link>
+              <LabelBars labels={a.labels ?? []} className="mt-1" />
             </TableCell>
             <TableCell className="align-top">
               <div className="grid gap-0.5">
@@ -242,7 +245,10 @@ export const ApplicationsView = () => {
 
   const branchName = branch?.name ?? "this branch";
   const hasFilters = Boolean(
-    filters.applicationTypeId || filters.vehicleClassCode || filters.search.trim().length >= 2,
+    filters.applicationTypeId ||
+      filters.vehicleClassCode ||
+      filters.labels.length > 0 ||
+      filters.search.trim().length >= 2,
   );
   const newButton = canCreate && (
     <Button asChild>
@@ -289,7 +295,7 @@ export const ApplicationsView = () => {
         </TabsList>
       </Tabs>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_11rem_12rem]">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_11rem_10rem_12rem]">
         {/* Keyed by branch so the search box resets when switching branch. */}
         <SearchBox key={branchId} initial={filters.search} onSearch={(q) => update({ q })} />
         <Select
@@ -324,6 +330,10 @@ export const ApplicationsView = () => {
             ))}
           </SelectContent>
         </Select>
+        <LabelFilter
+          value={filters.labels}
+          onChange={(labels) => update({ labels: labels.length ? labels.join(",") : null })}
+        />
         <Select
           value={filters.sort}
           onValueChange={(v) => update({ sort: v === "createdAt" ? null : v })}
@@ -360,7 +370,16 @@ export const ApplicationsView = () => {
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center">
           <FileTextIcon className="text-muted-foreground size-6" aria-hidden />
           {hasFilters ? (
-            <p className="font-medium">No applications match these filters.</p>
+            <>
+              <p className="font-medium">No applications match these filters.</p>
+              <Button
+                variant="outline"
+                className="mt-2"
+                onClick={() => update({ type: null, class: null, labels: null, q: null })}
+              >
+                Clear filters
+              </Button>
+            </>
           ) : (
             <>
               <p className="font-medium">

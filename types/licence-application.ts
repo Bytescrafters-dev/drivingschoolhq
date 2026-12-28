@@ -181,6 +181,8 @@ export type Application = {
   finalizedAt: string | null;
   finalizedBy: PersonRef | null;
   finalizationReason: string | null;
+  /** The school's own markers (no built-in meaning), fixed order. */
+  labels: ApplicationColorLabel[];
   branch: { id: string; name: string };
   customer: { id: string; customerNumber: string };
   version: {
@@ -431,10 +433,14 @@ export type ApplicationResponse = {
   advancePayment?: LedgerEntry | null;
 };
 
+/** Colour labels: internal markers with no built-in meaning (§5.8). */
+export type ApplicationColorLabel = "RED" | "GREEN" | "BLUE" | "PURPLE" | "YELLOW";
+
 export type ApplicationSummary = {
   id: string;
   applicationNumber: string;
   status: ApplicationStatus;
+  labels: ApplicationColorLabel[];
   branch: { id: string; name: string };
   applicationType: { id: string; code: string; name: string };
   customer: { id: string; customerNumber: string };
@@ -485,6 +491,8 @@ export type ApplicationListFilters = {
   status: ApplicationStatusFilter;
   applicationTypeId: string | null;
   vehicleClassCode: string | null;
+  /** Any of these (OR); empty = no filter. */
+  labels: ApplicationColorLabel[];
   search: string;
   sort: ApplicationSort;
   page: number;

@@ -17,6 +17,7 @@ import {
   ApplicationStatusBadge,
   ClassCodes,
 } from "@/components/licence-applications/application-badges";
+import { LabelBars } from "@/components/licence-applications/application-labels";
 import { usePermissions } from "@/hooks/auth/usePermissions";
 import { useCustomerApplications } from "@/hooks/licence-applications/useLicenceApplications";
 import { formatDate } from "@/lib/dates";
@@ -108,6 +109,7 @@ export const CustomerApplicationsCard = ({
                 >
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-medium">{a.applicationNumber}</span>
+                    <LabelBars labels={a.labels ?? []} />
                     <ApplicationStatusBadge status={a.status} />
                     <ClassCodes codes={a.vehicleClassCodes} />
                   </span>

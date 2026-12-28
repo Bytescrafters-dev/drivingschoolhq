@@ -8,6 +8,7 @@ import {
 import { COST_PATTERN } from "@/shared/constants/vehicles";
 import type {
   AdvancePaymentInput,
+  ApplicationColorLabel,
   DmtLodgementInput,
   ApplicationListFilters,
   FinancialSummary,
@@ -55,6 +56,26 @@ const VALID_STATUS_FILTERS = new Set([
 /** True for a value the list API accepts (others return 400). */
 export const isStatusFilter = (value: string | null): boolean =>
   value !== null && VALID_STATUS_FILTERS.has(value);
+
+// ── Colour labels (no built-in meaning) ────────────────────────────────────
+
+export const LABEL_ORDER: ApplicationColorLabel[] = ["RED", "GREEN", "BLUE", "PURPLE", "YELLOW"];
+
+/** Known labels only, once each, in the fixed order. */
+export const orderLabels = (labels: readonly string[]): ApplicationColorLabel[] =>
+  LABEL_ORDER.filter((l) => labels.includes(l));
+
+/** `?labels=red,BLUE` (any case; unknown values dropped). */
+export const parseLabels = (raw: string | null): ApplicationColorLabel[] =>
+  raw ? orderLabels(raw.split(",").map((v) => v.trim().toUpperCase())) : [];
+
+/** "Labels: red, blue" (the text alternative of the bars). Empty when none. */
+export const labelsText = (labels: readonly ApplicationColorLabel[]) =>
+  labels.length ? `Labels: ${orderLabels(labels).map((l) => l.toLowerCase()).join(", ")}` : "";
+
+/** The set after selecting / clearing one colour (desired state, not a toggle). */
+export const withLabel = (labels: readonly ApplicationColorLabel[], color: ApplicationColorLabel, selected: boolean) =>
+  orderLabels(selected ? [...labels, color] : labels.filter((l) => l !== color));
 
 // ── DMT lodgement (date + barcode) ─────────────────────────────────────────
 
@@ -110,6 +131,8 @@ export const applicationListQuery = (filters: ApplicationListFilters): string =>
     params.set("applicationTypeId", filters.applicationTypeId);
   }
   if (filters.vehicleClassCode) params.set("vehicleClassCode", filters.vehicleClassCode);
+  const labels = orderLabels(filters.labels);
+  if (labels.length) params.set("labels", labels.join(","));
   const search = searchTerm(filters.search);
   if (search.length >= 2) params.set("search", search.slice(0, 100));
   if (filters.sort !== "createdAt") params.set("sort", filters.sort);

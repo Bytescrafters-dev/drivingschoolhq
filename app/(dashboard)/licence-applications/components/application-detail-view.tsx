@@ -48,6 +48,7 @@ import { FieldError, errorProps } from "@/components/common/field-error";
 import { NoPermissionState } from "@/components/common/no-permission-state";
 import { useActiveBranch } from "@/components/branches/active-branch-provider";
 import { SpecialAssessmentBadge } from "@/components/customers/customer-badges";
+import { ApplicationLabelToggles } from "@/components/licence-applications/application-labels";
 import { usePermissions } from "@/hooks/auth/usePermissions";
 import {
   useRefreshApplicantSnapshot,
@@ -598,6 +599,13 @@ export const ApplicationDetailView = ({
               {a.applicationNumber}
             </h2>
             <ApplicationStatusBadge status={a.status} />
+            <ApplicationLabelToggles
+              key={a.id}
+              applicationId={a.id}
+              customerId={a.customer.id}
+              labels={a.labels ?? []}
+              canEdit={canManage}
+            />
           </div>
           <p className="text-muted-foreground text-sm">
             {a.version.applicationType.name} · version {a.version.versionNumber}
