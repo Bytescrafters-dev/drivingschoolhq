@@ -70,3 +70,20 @@ export const formatDateTime = (iso: string | null | undefined) =>
 /** ISO date-time → local "dd MMM yyyy". */
 export const formatDate = (iso: string | null | undefined) =>
   iso ? format(new Date(iso), "dd MMM yyyy") : "—";
+
+/** Days in an inclusive calendar range (NaN when a date is invalid). */
+export const rangeDays = (from: string, to: string): number => {
+  const a = calendarDateToDate(from);
+  const b = calendarDateToDate(to);
+  if (!a || !b) return Number.NaN;
+  return Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1;
+};
+
+/** Null when the range is usable (both dates, in order, at most `maxDays`). */
+export const dateRangeIssue = (from: string, to: string, maxDays: number): string | null => {
+  const days = rangeDays(from, to);
+  if (Number.isNaN(days)) return "Enter both dates";
+  if (days < 1) return "The end must be on or after the start";
+  if (days > maxDays) return `Choose at most ${maxDays} days`;
+  return null;
+};

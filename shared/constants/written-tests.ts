@@ -40,6 +40,27 @@ export const WRITTEN_TEST_QUEUE_LABELS: Record<WrittenTestQueue, string> = {
   PASSED: "Passed",
 };
 
+/** The exam-day "Status" filter (queues that have a date). */
+export const WRITTEN_DAY_STATUSES = ["UPCOMING", "AWAITING", "FOLLOW_UP", "PASSED"] as const;
+export const WRITTEN_DAY_STATUS_LABELS: Record<(typeof WRITTEN_DAY_STATUSES)[number], string> = {
+  UPCOMING: "Upcoming",
+  AWAITING: "Awaiting result",
+  FOLLOW_UP: "Failed or missed",
+  PASSED: "Passed",
+};
+
+/** The Follow-ups tab: queues needing action (no date filter). */
+export const WRITTEN_FOLLOW_UP_MODES = ["AWAITING", "FOLLOW_UP", "NOT_SCHEDULED", "NEEDS_CONFIRMATION"] as const;
+export const WRITTEN_FOLLOW_UP_LABELS: Record<(typeof WRITTEN_FOLLOW_UP_MODES)[number], string> = {
+  AWAITING: "Awaiting result",
+  FOLLOW_UP: "Failed or missed",
+  NOT_SCHEDULED: "Not scheduled",
+  NEEDS_CONFIRMATION: "Confirm with DMT",
+};
+
+/** Up to a month on the exam-day view (like practical tests). */
+export const WRITTEN_MAX_RANGE_DAYS = 31;
+
 export const WRITTEN_TEST_QUEUE_HINTS: Record<WrittenTestQueue, string> = {
   ALL: "Open applications whose written test is required, offered or awaiting confirmation.",
   NEEDS_CONFIRMATION: "Confirm with the DMT whether the written test is required.",

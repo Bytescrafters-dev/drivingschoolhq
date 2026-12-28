@@ -1,4 +1,4 @@
-import { calendarDateToDate, formatCalendarDate, isValidCalendarDate } from "@/lib/dates";
+import { dateRangeIssue, formatCalendarDate, isValidCalendarDate, rangeDays } from "@/lib/dates";
 import {
   CLASS_TEST_SUMMARY_LABELS,
   MAX_RANGE_DAYS,
@@ -42,21 +42,10 @@ const text = (v: string) => v.trim();
 // ── Workspace URL state ────────────────────────────────────────────────────
 
 /** Days from `from` to `to`, inclusive (NaN when invalid). */
-export const rangeDays = (from: string, to: string): number => {
-  const a = calendarDateToDate(from);
-  const b = calendarDateToDate(to);
-  if (!a || !b) return Number.NaN;
-  return Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1;
-};
+export { rangeDays };
 
 /** Null when the range is usable. */
-export const rangeIssue = (from: string, to: string): string | null => {
-  const days = rangeDays(from, to);
-  if (Number.isNaN(days)) return "Enter both dates";
-  if (days < 1) return "The end must be on or after the start";
-  if (days > MAX_RANGE_DAYS) return `Choose at most ${MAX_RANGE_DAYS} days`;
-  return null;
-};
+export const rangeIssue = (from: string, to: string): string | null => dateRangeIssue(from, to, MAX_RANGE_DAYS);
 
 const STATUS_FILTERS = new Set<string>([...PRACTICAL_TEST_STATUSES, "ALL"]);
 

@@ -1,6 +1,10 @@
-import { isValidCalendarDate } from "@/lib/dates";
+import { dateRangeIssue, isValidCalendarDate } from "@/lib/dates";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/shared/constants/common";
-import { WRITTEN_TEST_QUEUES } from "@/shared/constants/written-tests";
+import {
+  WRITTEN_DAY_STATUSES,
+  WRITTEN_FOLLOW_UP_MODES,
+  WRITTEN_MAX_RANGE_DAYS,
+} from "@/shared/constants/written-tests";
 import type {
   AppointmentBrief,
   AppointmentFields,
@@ -11,7 +15,6 @@ import type {
   WrittenTestAttempt,
   WrittenTestFilters,
   WrittenTestMethod,
-  WrittenTestQueue,
   WrittenTestResult,
   WrittenTestSummary,
 } from "@/types/written-test";
@@ -182,19 +185,55 @@ const positiveInt = (value: string | null, fallback: number) => {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 };
 
-/** ?queue (default ALL), ?search, ?from, ?to, ?page, ?size. */
-export const parseWrittenTestFilters = (get: (key: string) => string | null): WrittenTestFilters => {
-  const queue = get("queue");
-  const date = (v: string | null) => (v && isValidCalendarDate(v) ? v : null);
+export type WrittenDayStatus = (typeof WRITTEN_DAY_STATUSES)[number];
+export type WrittenFollowUpMode = (typeof WRITTEN_FOLLOW_UP_MODES)[number];
+
+/** The screen's state from the URL, and the list request it makes. */
+export type WrittenWorkspace = {
+  view: "day" | "follow-ups";
+  /** Exam day: one date (default today) or a range (both set, at most a month). */
+  date: string;
+  from: string | null;
+  to: string | null;
+  status: WrittenDayStatus | null;
+  mode: WrittenFollowUpMode;
+  filters: WrittenTestFilters;
+};
+
+export const writtenRangeIssue = (from: string, to: string) => dateRangeIssue(from, to, WRITTEN_MAX_RANGE_DAYS);
+
+/**
+ * ?view (day | follow-ups), ?date, ?from & ?to, ?status, ?mode, ?search, ?page, ?size.
+ * Old `?queue=X` links still land: a follow-up queue opens that Follow-ups tab, the others the
+ * exam-day status.
+ */
+export const parseWrittenWorkspace = (get: (key: string) => string | null, today: string): WrittenWorkspace => {
+  const valid = (v: string | null) => (v && isValidCalendarDate(v) ? v : null);
+  const legacy = get("queue");
+  const isMode = (v: string | null): v is WrittenFollowUpMode => (WRITTEN_FOLLOW_UP_MODES as readonly string[]).includes(v ?? "");
+  const isStatus = (v: string | null): v is WrittenDayStatus => (WRITTEN_DAY_STATUSES as readonly string[]).includes(v ?? "");
+  const rawView = get("view");
+  const view: WrittenWorkspace["view"] =
+    rawView === "follow-ups" || (rawView === null && isMode(legacy) && !isStatus(legacy)) ? "follow-ups" : "day";
+  const modeParam = get("mode");
+  const mode: WrittenFollowUpMode = isMode(modeParam) ? modeParam : isMode(legacy) ? legacy : "AWAITING";
+  const statusParam = get("status") ?? legacy;
+  const status = isStatus(statusParam) ? statusParam : null;
+  const date = valid(get("date")) ?? today;
+  let from = valid(get("from"));
+  let to = valid(get("to"));
+  if (!from || !to || writtenRangeIssue(from, to)) from = to = null;
   const size = positiveInt(get("size"), DEFAULT_PAGE_SIZE);
-  return {
-    queue: (WRITTEN_TEST_QUEUES as string[]).includes(queue ?? "") ? (queue as WrittenTestQueue) : "ALL",
+  const base = {
     search: (get("search") ?? "").slice(0, 100),
-    from: date(get("from")),
-    to: date(get("to")),
     page: positiveInt(get("page"), 1),
     pageSize: PAGE_SIZE_OPTIONS.includes(size) ? size : DEFAULT_PAGE_SIZE,
   };
+  const filters: WrittenTestFilters =
+    view === "follow-ups"
+      ? { ...base, queue: mode, from: null, to: null }
+      : { ...base, queue: status ?? "ALL", from: from ?? date, to: to ?? date };
+  return { view, date, from, to, status, mode, filters };
 };
 
 // ── Forms ──────────────────────────────────────────────────────────────────
